@@ -83,7 +83,7 @@ object storage). **Open until #17:** the exact storage target.
 
 ## Hosting
 
-Server choice is in the Phase 1 plan. **Open:** domain, CX33 availability and
+Server choice is in the Phase 1 plan. **Open:** domain registration, CX33 availability and
 the backup target (see below).
 
 **Proposed:** TLS certificates are issued automatically by the reverse proxy
@@ -93,8 +93,8 @@ on the server (Let's Encrypt). The domain is needed for this.
 
 ### Application ID and signing
 
-**Open until the first install in #17:** the owner has a name in mind. Hyphens
-are not valid in an Android application ID. The ID cannot be changed after the first install
+**Decided (2026-12-01):** `de.familieschoos.nutrilog` (hyphens are not valid in
+an Android application ID). The ID cannot be changed after the first install
 without losing in-place updates. It is added to `mobile/app.json` in #17.
 
 **Proposed:** EAS manages the signing key. After the first build the key is
@@ -286,11 +286,8 @@ planned library is Zod (the specification already lists it). The dependency is
 
 ## Open for the owner
 
-- **Domain:** the owner has chosen a name that is not yet registered; it is
-  needed for #17 (HTTPS). Proposed default: one inexpensive domain with one
-  subdomain per project; a dynamic-DNS subdomain as fallback. The name is not
-  written in this public repository.
-- **Application ID:** confirm before the first install in #17.
+- **Domain:** `familie-schoos.de` is chosen; the owner checked that it is free.
+  Register it before #17 (HTTPS). Proposed: one subdomain per project.
 - **Hetzner CX33 availability** (shown unavailable on 2026-12-01), and for
   netcup the contract term, VAT and backup options.
 - **Backup storage target** for the encrypted dumps (same provider or a second
