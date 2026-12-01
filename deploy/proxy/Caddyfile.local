@@ -1,0 +1,12 @@
+# For testing on one machine only (see docs/deployment.md#testing-locally):
+# a private test CA instead of Let's Encrypt, and high ports.
+{
+	local_certs
+	http_port {$HTTP_PORT}
+	https_port {$HTTPS_PORT}
+	servers {
+		protocols h1 h2
+	}
+}
+
+import /etc/caddy/sites/*.caddy
