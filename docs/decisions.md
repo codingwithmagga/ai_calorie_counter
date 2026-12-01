@@ -26,13 +26,14 @@ against simplicity, it is kept simple on purpose.
   plan).
 - Session lifetime 90 days, sliding (each use extends it), with an absolute
   maximum of 1 year after sign-in.
+- Login rate limit: 5 failed attempts per 15 minutes per account and 20 per IP
+  address.
 
 **Proposed**
 
 - Names are compared case-insensitively and stored normalized (lower case,
   Unicode NFKC, surrounding spaces removed).
-- Login rate limit: 5 failed attempts per 15 minutes per account and 20 per IP
-  address. The client IP is taken only from the trusted reverse proxy; the
+- For the rate limit, the client IP is taken only from the trusted reverse proxy; the
   backend must ignore client-supplied forwarding headers unless the request
   comes from that proxy.
 
@@ -153,7 +154,8 @@ fallbacks. Re-check the sources above at the start of #17 and in #15.
 ## Nutrition
 
 **Decided (2026-12-01):** kcal are displayed as whole numbers and macros with 1
-decimal. Everything else in this section is **Proposed**.
+decimal; unknown is never zero; at most 900 kcal per 100 g; any signed-in user
+may add a serving to any food. Everything else in this section is **Proposed**.
 
 ### Units and conversion
 
@@ -221,7 +223,7 @@ the first tests of the nutrition code.
 
 ## Diary date
 
-**Proposed.** The client sends the local calendar date
+**Decided (2026-12-01).** The client sends the local calendar date
 (`YYYY-MM-DD`) of the meal. The server does no time-zone conversion and stores the
 date as given.
 
@@ -295,7 +297,7 @@ planned library is Zod (the specification already lists it). The dependency is
 - **Android verification:** whether to use the limited distribution account
   (proposed), the device limit (20 or 50) and the date for Germany remain not
   confirmed.
-- **Proposed items to confirm:** rate limit, nutrition rules, diary date, error
+- **Proposed items to confirm:** name normalization, remaining nutrition rules, error
   format, runtime validation, threat model, secrets handling, `age`, TLS,
   signing key handling, plausibility details marked Proposed, error `fields`
   and the code list.
