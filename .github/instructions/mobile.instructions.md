@@ -14,10 +14,13 @@ applyTo: "mobile/**"
   network, API and malformed-response errors explicitly where data is consumed.
 - Do not rely on client-side filtering to protect user data. Authentication,
   diary, offline storage and food integrations are planned, not implemented.
+  Release and preview builds use https only; `eas.json` holds the per-profile
+  API URL (see [deployment](../../docs/deployment.md)).
 - From `mobile/`, run `npm run typecheck`, `npm run lint`, and
-  `npm run format:check` for relevant changes. CI also runs
-  `npx expo export --platform android` as a bundle smoke check; no mobile
-  test runner is currently configured.
+  `npm run format:check` for relevant changes. Run
+  `npm test` (jest-expo and Testing Library) too; write the test first and mock
+  the network and the camera. CI also runs `npx expo export --platform android`
+  as a bundle smoke check.
 - For API changes, update affected UI/client behavior and backend tests,
   regenerate both contract files, and run backend and mobile checks as
   described in the [README](../../README.md#checks-and-api-contract).
