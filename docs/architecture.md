@@ -3,7 +3,7 @@
 This document describes the current Phase 0 implementation separately from
 the target design. The [project specification](./PROJECT_SPEC.md) is the
 planning baseline for product scope and future requirements; the
-[development notes](./development.md) describe local commands, and the [Phase 1 decisions](./decisions.md) record the agreed rules for accounts, nutrition, dates and errors (not implemented yet).
+[development notes](./development.md) describe local commands, and the [Phase 1 decisions](./decisions.md) record decided and proposed rules for accounts, nutrition, dates and errors (not implemented yet).
 
 ## Implemented today
 
