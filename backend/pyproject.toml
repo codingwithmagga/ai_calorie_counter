@@ -1,6 +1,35 @@
+[project]
+name = "nutrilog-backend"
+version = "0.1.0"
+description = "NutriLog backend API"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi==0.162.5",
+    "uvicorn[standard]==0.54.0",
+    "SQLAlchemy==2.0.57",
+    "alembic==1.20.1",
+    "psycopg[binary]==3.3.9",
+]
+
+[dependency-groups]
+dev = [
+    "httpx2==2.17.0",
+    "pytest==9.2.0",
+    "ruff==0.17.4",
+    "mypy==2.4.1",
+]
+
+[tool.uv]
+package = false
+
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
 
 [tool.ruff]
 target-version = "py312"
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["app", "tests", "migrations/env.py"]
