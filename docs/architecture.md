@@ -3,7 +3,7 @@
 This document describes the current Phase 0 implementation separately from
 the target design. The [project specification](./PROJECT_SPEC.md) is the
 planning baseline for product scope and future requirements; the
-[development notes](./development.md) describe local commands.
+[development notes](./development.md) describe local commands, and the [Phase 1 decisions](./decisions.md) record the agreed rules for accounts, nutrition, dates and errors (not implemented yet).
 
 ## Implemented today
 
@@ -28,12 +28,14 @@ Local migrations: Alembic + DATABASE_URL -> PostgreSQL (Compose)
   exposes its interactive API documentation at `/docs`.
 - **Persistence:** Compose provides a local PostgreSQL service, bound to
   `127.0.0.1`, with a named volume and development-only credentials. Alembic
-  requires `DATABASE_URL` and uses `app.database.Base` metadata. There are no
-  application models or migration revisions; the health endpoint does not
-  connect to or check the database.
+  requires `DATABASE_URL` and uses `app.database.Base` metadata.
+  `app.database.get_db` is a session dependency whose engine is created on first
+  use, so importing the app needs no database. There are no application models
+  or migration revisions; the health endpoint does not connect to or check the
+  database.
 - **Contract and checks:** `app.export_openapi` exports the FastAPI schema;
   `openapi-typescript` generates mobile types from the snapshot. Backend tests
-  cover the health response and snapshot consistency. CI also checks generated
+  cover the health response and snapshot consistency, and the test foundation (migrated PostgreSQL, per-test isolation, migration drift check, fake Open Food Facts, strict type checking) described in the development notes. CI also checks generated
   mobile types, typechecking, lint, formatting and an Android bundle export.
 
 ## Current trust boundaries
@@ -80,6 +82,7 @@ Mobile app -> HTTPS/JSON -> FastAPI -> PostgreSQL
 ## Open decisions
 
 Platform (Expo, Android), authentication, food sources, sharing and hosting are
-decided in the [Phase 1 plan](./PHASE_1_PLAN.md#decisions); none of it is
-implemented yet. The effect of ODbL on mixed data, and name and branding remain
+decided in the [Phase 1 plan](./PHASE_1_PLAN.md#decisions); the rules for
+accounts, nutrition, dates, errors and backups are in
+[decisions](./decisions.md); none of it is implemented yet. The effect of ODbL on mixed data, and name and branding remain
 open.
