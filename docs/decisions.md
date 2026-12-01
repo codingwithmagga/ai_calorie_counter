@@ -63,7 +63,7 @@ account that is deleted disappears from backups after at most about 5 weeks.
 **Decided in principle:** two layers, (1) the hosting provider's automatic
 server backups and (2) a nightly encrypted `pg_dump` copied server to server to
 separate EU storage. **Decided (2026-12-01):** the target is a **Hetzner Storage
-Box** (not ordered yet), reached with rsync over SSH on port 23. It is a
+Box** (ordered), reached with rsync over SSH on port 23. It is a
 different product from the server, but the same provider and account (see the
 trade-off below). **Proposed:** a dedicated sub-account with its own SSH key
 and its own directory, and automatic snapshots on the Storage Box (they protect
@@ -87,7 +87,7 @@ Details and what was not verified are in [deployment](./deployment.md#backups).
 
 ## Hosting
 
-Server choice is in the Phase 1 plan. **Open:** domain registration.
+Server choice is in the Phase 1 plan. The domain is registered and points to the server.
 
 **Proposed:** TLS certificates are issued automatically by the reverse proxy
 on the server (Let's Encrypt). The domain is needed for this.
@@ -298,9 +298,9 @@ planned library is Zod (the specification already lists it). The dependency is
 
 ## Open for the owner
 
-- **Domain:** `familie-schoos.de` is chosen; the owner checked that it is free.
-  Register it before #17 (HTTPS). Proposed: one subdomain per project.
-- **Storage Box:** order it (the target itself is decided), then create the
+- **Domain:** `familie-schoos.de` is registered. Proposed: one subdomain per
+  project.
+- **Storage Box:** ordered; create the
   sub-account and SSH key and enable snapshots as described in
   [deployment](./deployment.md#backups).
 - **Android verification:** whether to use the limited distribution account
