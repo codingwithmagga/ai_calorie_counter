@@ -58,8 +58,8 @@ describe("StartScreen", () => {
   it("shows loading while the requests are pending", async () => {
     mockServer({ "/health": "hang", "/app-info": "hang" });
     await renderStart();
-    expect(screen.getByText("Checking the server...")).toBeOnTheScreen();
-    expect(screen.queryByText(/up to date/)).toBeNull();
+    expect(screen.getByText("Server wird geprüft ...")).toBeOnTheScreen();
+    expect(screen.queryByText(/aktuell/)).toBeNull();
   });
 
   it("shows ok after loading and calls both endpoints", async () => {
@@ -68,7 +68,7 @@ describe("StartScreen", () => {
       "/app-info": info("1.0.0"),
     });
     await renderStart();
-    expect(await screen.findByText(/The app is up to date/)).toBeOnTheScreen();
+    expect(await screen.findByText(/Die App ist aktuell/)).toBeOnTheScreen();
     expect(calls.sort()).toEqual(["/app-info", "/health"]);
   });
 
@@ -76,7 +76,7 @@ describe("StartScreen", () => {
     mockServer({ "/health": healthy, "/app-info": info("1.0.0") });
     await renderStart();
     expect(
-      await screen.findByText(/Version 1\.0\.0 - update abc-123/),
+      await screen.findByText(/Version 1\.0\.0 - Update abc-123/),
     ).toBeOnTheScreen();
   });
 
@@ -90,15 +90,31 @@ describe("StartScreen", () => {
       />,
     );
     expect(
-      await screen.findByText(/update none \(built-in\)/),
+      await screen.findByText(/Update keines \(eingebaut\)/),
     ).toBeOnTheScreen();
+  });
+
+  it("does not claim the app is current when its own version is unknown", async () => {
+    mockServer({ "/health": healthy, "/app-info": info("1.0.0") });
+    await render(
+      <StartScreen
+        apiUrl="https://api.example.invalid"
+        meta={{ ...meta, version: null }}
+        onScan={jest.fn()}
+      />,
+    );
+    expect(
+      await screen.findByText("Versionsprüfung nicht möglich"),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/Die App ist aktuell/)).toBeNull();
+    expect(screen.getByText(/Version unbekannt/)).toBeOnTheScreen();
   });
 
   it("opens the scanner from the ok state", async () => {
     mockServer({ "/health": healthy, "/app-info": info("1.0.0") });
     const { onScan } = await renderStart();
     const user = userEvent.setup();
-    await user.press(await screen.findByText("Scan a barcode"));
+    await user.press(await screen.findByText("Barcode scannen"));
     expect(onScan).toHaveBeenCalledTimes(1);
   });
 
@@ -109,15 +125,15 @@ describe("StartScreen", () => {
     });
     await renderStart();
     expect(
-      await screen.findByText("Cannot reach the server"),
+      await screen.findByText("Server nicht erreichbar"),
     ).toBeOnTheScreen();
-    expect(screen.getByText(/No connection/)).toBeOnTheScreen();
-    expect(screen.queryByText(/up to date/)).toBeNull();
+    expect(screen.getByText(/Keine Verbindung/)).toBeOnTheScreen();
+    expect(screen.queryByText(/aktuell/)).toBeNull();
 
     mockServer({ "/health": healthy, "/app-info": info("1.0.0") });
     const user = userEvent.setup();
-    await user.press(screen.getByText("Try again"));
-    expect(await screen.findByText(/The app is up to date/)).toBeOnTheScreen();
+    await user.press(screen.getByText("Erneut versuchen"));
+    expect(await screen.findByText(/Die App ist aktuell/)).toBeOnTheScreen();
   });
 
   it("shows a timeout", async () => {
@@ -126,7 +142,7 @@ describe("StartScreen", () => {
       mockServer({ "/health": "hang", "/app-info": "hang" });
       await renderStart();
       await jest.advanceTimersByTimeAsync(10_001);
-      expect(await screen.findByText(/took too long/)).toBeOnTheScreen();
+      expect(await screen.findByText(/zu langsam/)).toBeOnTheScreen();
     } finally {
       jest.useRealTimers();
     }
@@ -139,7 +155,7 @@ describe("StartScreen", () => {
     });
     await renderStart();
     expect(await screen.findByText(/HTTP 503/)).toBeOnTheScreen();
-    expect(screen.queryByText(/up to date/)).toBeNull();
+    expect(screen.queryByText(/aktuell/)).toBeNull();
   });
 
   it("shows a malformed /health response", async () => {
@@ -148,19 +164,19 @@ describe("StartScreen", () => {
       "/app-info": info("1.0.0"),
     });
     await renderStart();
-    expect(await screen.findByText(/does not understand/)).toBeOnTheScreen();
-    expect(screen.queryByText(/up to date/)).toBeNull();
+    expect(await screen.findByText(/nicht versteht/)).toBeOnTheScreen();
+    expect(screen.queryByText(/aktuell/)).toBeNull();
   });
 
   it("does not claim the app is current when /app-info fails", async () => {
     mockServer({ "/health": healthy, "/app-info": json({}, 500) });
     await renderStart();
     expect(
-      await screen.findByText("Could not check for a new version"),
+      await screen.findByText("Versionsprüfung nicht möglich"),
     ).toBeOnTheScreen();
-    expect(screen.queryByText(/The app is up to date/)).toBeNull();
+    expect(screen.queryByText(/Die App ist aktuell/)).toBeNull();
     expect(
-      screen.getByText(/cannot tell whether it is up to date/),
+      screen.getByText(/nicht feststellen, ob sie aktuell ist/),
     ).toBeOnTheScreen();
   });
 
@@ -171,20 +187,20 @@ describe("StartScreen", () => {
     });
     await renderStart();
     expect(
-      await screen.findByText("Could not check for a new version"),
+      await screen.findByText("Versionsprüfung nicht möglich"),
     ).toBeOnTheScreen();
-    expect(screen.queryByText(/The app is up to date/)).toBeNull();
+    expect(screen.queryByText(/Die App ist aktuell/)).toBeNull();
   });
 
   it("shows the outdated screen with a download that opens the https link", async () => {
     mockServer({ "/health": healthy, "/app-info": info("1.1.0") });
     const { openUrl } = await renderStart();
     expect(
-      await screen.findByText("Please install the new version"),
+      await screen.findByText("Bitte installiere die neue Version"),
     ).toBeOnTheScreen();
-    expect(screen.queryByText("Scan a barcode")).toBeNull();
+    expect(screen.queryByText("Barcode scannen")).toBeNull();
     const user = userEvent.setup();
-    await user.press(screen.getByText("Download the new version"));
+    await user.press(screen.getByText("Neue Version herunterladen"));
     expect(openUrl).toHaveBeenCalledWith("https://x.invalid/a.apk");
   });
 
@@ -194,9 +210,9 @@ describe("StartScreen", () => {
       "/app-info": info("1.1.0", "http://x.invalid/a.apk"),
     });
     const { openUrl } = await renderStart();
-    await screen.findByText("Please install the new version");
-    expect(screen.queryByText("Download the new version")).toBeNull();
-    expect(screen.getByText(/no download link/)).toBeOnTheScreen();
+    await screen.findByText("Bitte installiere die neue Version");
+    expect(screen.queryByText("Neue Version herunterladen")).toBeNull();
+    expect(screen.getByText(/keinen Download-Link/)).toBeOnTheScreen();
     expect(openUrl).not.toHaveBeenCalled();
   });
 
@@ -204,7 +220,9 @@ describe("StartScreen", () => {
     mockServer({ "/health": healthy, "/app-info": info("1.0.0") });
     await renderStart();
     await waitFor(() =>
-      expect(screen.queryByText("Please install the new version")).toBeNull(),
+      expect(
+        screen.queryByText("Bitte installiere die neue Version"),
+      ).toBeNull(),
     );
   });
 });

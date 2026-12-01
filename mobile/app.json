@@ -15,7 +15,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "NutriLog uses the camera to scan product barcodes.",
+          "cameraPermission": "NutriLog nutzt die Kamera, um Barcodes von Produkten zu scannen.",
           "recordAudioAndroid": false
         }
       ]

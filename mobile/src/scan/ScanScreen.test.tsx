@@ -56,20 +56,22 @@ describe("ScanScreen permission handling", () => {
   it("explains why and asks only after the user taps the button", async () => {
     mockPermission = undetermined;
     await render(<ScanScreen />);
-    expect(screen.getByText(/only to read product barcodes/)).toBeOnTheScreen();
+    expect(
+      screen.getByText(/nur, um Barcodes von Produkten zu lesen/),
+    ).toBeOnTheScreen();
     expect(mockRequest).not.toHaveBeenCalled();
     const user = userEvent.setup();
-    await user.press(screen.getByText("Allow camera"));
+    await user.press(screen.getByText("Kamera erlauben"));
     expect(mockRequest).toHaveBeenCalledTimes(1);
   });
 
   it("offers another try after the system dialog was dismissed or denied", async () => {
     mockPermission = denied;
     await render(<ScanScreen />);
-    expect(screen.getByText(/not allowed/i)).toBeOnTheScreen();
+    expect(screen.getByText(/nicht erlaubt/i)).toBeOnTheScreen();
     expect(screen.queryByTestId("camera")).toBeNull();
     const user = userEvent.setup();
-    await user.press(screen.getByText("Allow camera"));
+    await user.press(screen.getByText("Kamera erlauben"));
     expect(mockRequest).toHaveBeenCalledTimes(1);
   });
 
@@ -77,9 +79,9 @@ describe("ScanScreen permission handling", () => {
     mockPermission = blocked;
     const openSettings = jest.fn();
     await render(<ScanScreen openSettings={openSettings} />);
-    expect(screen.queryByText("Allow camera")).toBeNull();
+    expect(screen.queryByText("Kamera erlauben")).toBeNull();
     const user = userEvent.setup();
-    await user.press(screen.getByText("Open settings"));
+    await user.press(screen.getByText("Einstellungen öffnen"));
     expect(openSettings).toHaveBeenCalledTimes(1);
   });
 
@@ -90,7 +92,9 @@ describe("ScanScreen permission handling", () => {
       mockCameraProps.onMountError?.({ message: "no camera" }),
     );
     expect(
-      await screen.findByText(/camera is not available/i),
+      await screen.findByText(
+        /Kamera ist auf diesem Gerät gerade nicht verfügbar/i,
+      ),
     ).toBeOnTheScreen();
     expect(screen.queryByTestId("camera")).toBeNull();
   });
@@ -145,7 +149,7 @@ describe("ScanScreen scanning", () => {
     await render(<ScanScreen />);
     await scan("4006381333931");
     const user = userEvent.setup();
-    await user.press(await screen.findByText("Scan again"));
+    await user.press(await screen.findByText("Erneut scannen"));
     expect(screen.queryByText("4006381333931")).toBeNull();
     await scan("96385074", "ean8");
     expect(await screen.findByText("96385074")).toBeOnTheScreen();

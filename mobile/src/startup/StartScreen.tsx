@@ -20,35 +20,35 @@ export function StartScreen({ apiUrl, meta, onScan, openUrl }: Props) {
     <Screen>
       {view.kind === "loading" && (
         <>
-          <ActivityIndicator accessibilityLabel="Loading" size="large" />
-          <Body>Checking the server...</Body>
+          <ActivityIndicator accessibilityLabel="Lädt" size="large" />
+          <Body>Server wird geprüft ...</Body>
         </>
       )}
 
       {view.kind === "ok" && (
         <>
           <Title>NutriLog</Title>
-          <Body>Server reachable. The app is up to date.</Body>
-          <Button label="Scan a barcode" onPress={onScan} />
+          <Body>Server erreichbar. Die App ist aktuell.</Body>
+          <Button label="Barcode scannen" onPress={onScan} />
         </>
       )}
 
       {view.kind === "outdated" && (
         <>
-          <Title>Please install the new version</Title>
+          <Title>Bitte installiere die neue Version</Title>
           <Body>
-            This app ({meta.version}) is older than the minimum version{" "}
+            Diese App ({meta.version}) ist älter als die Mindestversion{" "}
             {view.minVersion}.
           </Body>
           {view.apkUrl !== null ? (
             <Button
-              label="Download the new version"
+              label="Neue Version herunterladen"
               onPress={() => open(view.apkUrl, openUrl)}
             />
           ) : (
             <Body>
-              There is no download link right now. Ask the person who runs the
-              server.
+              Es gibt gerade keinen Download-Link. Frag die Person, die den
+              Server betreibt.
             </Body>
           )}
         </>
@@ -56,26 +56,26 @@ export function StartScreen({ apiUrl, meta, onScan, openUrl }: Props) {
 
       {view.kind === "health_failed" && (
         <>
-          <Title>Cannot reach the server</Title>
+          <Title>Server nicht erreichbar</Title>
           <Body>{describeFailure(view.failure)}</Body>
-          <Button label="Try again" onPress={retry} />
+          <Button label="Erneut versuchen" onPress={retry} />
         </>
       )}
 
       {view.kind === "version_check_failed" && (
         <>
-          <Title>Could not check for a new version</Title>
+          <Title>Versionsprüfung nicht möglich</Title>
           <Body>
-            {describeFailure(view.failure)} The app cannot tell whether it is up
-            to date.
+            {describeFailure(view.failure)} Die App kann nicht feststellen, ob
+            sie aktuell ist.
           </Body>
-          <Button label="Try again" onPress={retry} />
+          <Button label="Erneut versuchen" onPress={retry} />
         </>
       )}
 
       <Text style={styles.meta}>
-        Version {meta.version ?? "unknown"} - update{" "}
-        {meta.updateId ?? "none (built-in)"}
+        Version {meta.version ?? "unbekannt"} - Update{" "}
+        {meta.updateId ?? "keines (eingebaut)"}
       </Text>
     </Screen>
   );

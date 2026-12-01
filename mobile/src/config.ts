@@ -15,7 +15,7 @@ export function resolveApiUrl(
 ): ApiUrlResult {
   const value = raw?.trim();
   if (!value) {
-    return { ok: false, reason: "EXPO_PUBLIC_API_URL is not set." };
+    return { ok: false, reason: "EXPO_PUBLIC_API_URL ist nicht gesetzt." };
   }
   if (HTTPS.test(value) || (dev && HTTP.test(value))) {
     return { ok: true, url: value.replace(/\/+$/, "") };
@@ -23,8 +23,8 @@ export function resolveApiUrl(
   return {
     ok: false,
     reason: dev
-      ? "EXPO_PUBLIC_API_URL must start with http:// or https://."
-      : "EXPO_PUBLIC_API_URL must start with https:// in this build.",
+      ? "EXPO_PUBLIC_API_URL muss mit http:// oder https:// beginnen."
+      : "EXPO_PUBLIC_API_URL muss in diesem Build mit https:// beginnen.",
   };
 }
 

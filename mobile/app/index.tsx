@@ -14,7 +14,7 @@ export default function Home() {
   if (!api.ok) {
     return (
       <Screen>
-        <Title>App is not configured</Title>
+        <Title>App ist nicht eingerichtet</Title>
         <Body>{api.reason}</Body>
       </Screen>
     );

@@ -23,7 +23,7 @@ export function ScanScreen({ onScanned, openSettings }: Props) {
   if (permission === null) {
     return (
       <Screen>
-        <Body>Checking camera permission...</Body>
+        <Body>Kameraberechtigung wird geprüft ...</Body>
       </Screen>
     );
   }
@@ -31,22 +31,25 @@ export function ScanScreen({ onScanned, openSettings }: Props) {
   if (!permission.granted) {
     return (
       <Screen>
-        <Title>Camera access</Title>
+        <Title>Kamerazugriff</Title>
         {permission.status === "undetermined" ? (
-          <Body>NutriLog uses the camera only to read product barcodes.</Body>
+          <Body>
+            NutriLog nutzt die Kamera nur, um Barcodes von Produkten zu lesen.
+          </Body>
         ) : (
           <Body>
-            The camera is not allowed. Without it the app cannot scan barcodes.
+            Die Kamera ist nicht erlaubt. Ohne sie kann die App keine Barcodes
+            scannen.
           </Body>
         )}
         {permission.canAskAgain ? (
           <Button
-            label="Allow camera"
+            label="Kamera erlauben"
             onPress={() => void requestPermission()}
           />
         ) : (
           <Button
-            label="Open settings"
+            label="Einstellungen öffnen"
             onPress={() =>
               (openSettings ?? (() => void Linking.openSettings()))()
             }
@@ -59,8 +62,8 @@ export function ScanScreen({ onScanned, openSettings }: Props) {
   if (unavailable) {
     return (
       <Screen>
-        <Title>Camera not available</Title>
-        <Body>The camera is not available on this device right now.</Body>
+        <Title>Kamera nicht verfügbar</Title>
+        <Body>Die Kamera ist auf diesem Gerät gerade nicht verfügbar.</Body>
       </Screen>
     );
   }
@@ -88,13 +91,13 @@ export function ScanScreen({ onScanned, openSettings }: Props) {
       />
       <View style={styles.overlay}>
         {code === null ? (
-          <Text style={styles.hint}>Point the camera at a barcode</Text>
+          <Text style={styles.hint}>Richte die Kamera auf einen Barcode</Text>
         ) : (
           <>
-            <Text style={styles.code} accessibilityLabel="Scanned barcode">
+            <Text style={styles.code} accessibilityLabel="Gescannter Barcode">
               {code}
             </Text>
-            <Button label="Scan again" onPress={scanAgain} />
+            <Button label="Erneut scannen" onPress={scanAgain} />
           </>
         )}
       </View>

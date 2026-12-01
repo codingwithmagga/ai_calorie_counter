@@ -37,18 +37,31 @@ describe("fetchHealth", () => {
   });
 
   it("reports a timeout when the request is aborted by the deadline", async () => {
-    const client = clientWith(
-      (req) =>
-        new Promise((_resolve, reject) => {
-          req.signal.addEventListener("abort", () =>
-            reject(new Error("aborted")),
-          );
-        }),
-    );
-    expect(await fetchHealth(client, 20)).toEqual({
-      ok: false,
-      failure: { kind: "timeout" },
-    });
+    // Fake timers make the deadline deterministic: the abort can only happen
+    // after the request is pending.
+    jest.useFakeTimers();
+    try {
+      let pending = false;
+      const client = clientWith(
+        (req) =>
+          new Promise((_resolve, reject) => {
+            pending = true;
+            req.signal.addEventListener("abort", () =>
+              reject(new Error("aborted")),
+            );
+          }),
+      );
+      const result = fetchHealth(client, 20);
+      await jest.advanceTimersByTimeAsync(0);
+      expect(pending).toBe(true);
+      await jest.advanceTimersByTimeAsync(21);
+      expect(await result).toEqual({
+        ok: false,
+        failure: { kind: "timeout" },
+      });
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it.each([500, 503, 404])("reports HTTP status %i", async (status) => {

@@ -4,14 +4,14 @@ import type { StartupFailure } from "./evaluate";
 export function describeFailure(failure: StartupFailure): string {
   switch (failure.kind) {
     case "network":
-      return "No connection to the server. Check your internet connection.";
+      return "Keine Verbindung zum Server. Prüfe deine Internetverbindung.";
     case "timeout":
-      return "The server took too long to answer.";
+      return "Der Server antwortet zu langsam.";
     case "http":
-      return `The server answered with an error (HTTP ${failure.status}).`;
+      return `Der Server meldet einen Fehler (HTTP ${failure.status}).`;
     case "malformed":
-      return "The server sent an answer this app does not understand.";
+      return "Der Server hat eine Antwort geschickt, die die App nicht versteht.";
     case "own_version_unreadable":
-      return "This app's own version could not be read.";
+      return "Die Version dieser App konnte nicht gelesen werden.";
   }
 }
