@@ -37,6 +37,7 @@ rather than pretending to save offline.
 | Basic foods | BLS 4.0, imported locally, as the primary source | Covers unpackaged ingredients; CC BY 4.0 according to the [download page](https://www.blsdb.de/download) |
 | Packaged foods | Open Food Facts (OFF) by barcode only, cached | OFF limits are per IP and shared by all users behind the backend |
 | Sharing | Custom foods and recipes shared; everything else private | Several people eat the same meal |
+| Further decisions | Login names, sessions, nutrition rules, diary date, errors, backups | Recorded in [decisions](./decisions.md) |
 | Hosting | Docker Compose behind a reverse proxy on one rented server: Hetzner CX33; netcup VPS 500 on a monthly term if it is not available | The server will also run other projects |
 | Goals | Manual targets first, Mifflin–St Jeor as a suggestion | Usable earlier |
 
@@ -113,8 +114,8 @@ Source datasets remain distinguishable by `source`, with attribution each.
 
 | Risk | Consequence and mitigation | Where |
 | --- | --- | --- |
-| Android developer verification | Reported to expand worldwide from January 2027; may affect installing APKs from outside the store. Check current rules and the hobbyist account. | #16, #15 |
-| Self-managed host | Updates, firewall, backups and restore are our job. Back up off-host and test a restore. | #17, #15 |
+| Android developer verification | Reported to expand worldwide from January 2027; may affect installing APKs from outside the store. Current rules and the hobbyist account are recorded in [decisions](./decisions.md#android-developer-verification-checked-2026-12-01). | #16, #15 |
+| Self-managed host | Updates, firewall, backups and restore are our job. Back up to separate storage off the server (see [decisions](./decisions.md#secrets-and-backups)) and test a restore. | #17, #15 |
 | OFF share-alike | Effect of ODbL on mixed data and corrected copies is unresolved. Keep sources separate and check terms before use. | #11 |
 | BLS format and licence record | ZIP content and DOI record not yet checked. Inspect before designing the importer. | #18 |
 | Raw versus cooked weight | Wrong totals for rice, pasta and similar. Keep variants visible; use cooked weight in recipes. | #18, #19 |
