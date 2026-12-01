@@ -103,20 +103,79 @@ expect_fail "failing target gives non-zero" env BACKUP_TARGET="rsync:/proc/nonex
 expect_fail "unknown target type is refused" env BACKUP_TARGET="ftp:x" "$HERE/backup.sh"
 if ls -A "$WORK/staging" | grep -q '^\.nutrilog-'; then die "partial file left behind"; fi
 
-# Retention: 60 fake daily files, then one real run
-for d in $(seq 1 60); do
-    stamp="$(date -u -d "-$d days" +%Y%m%d)T031500Z"
-    head -c 400 /dev/zero > "$WORK/staging/nutrilog-$stamp.dump.age"
+# --- Retention and remote deletion (run once per target type) ---------------
+mkfake() { # dir, days-ago, [hour]
+    local stamp
+    stamp="$(date -u -d "-$2 days" +%Y%m%d)T${3:-03}1500Z"
+    head -c 400 /dev/zero > "$1/nutrilog-$stamp.dump.age"
+}
+files_in() { find "$1" -maxdepth 1 -name 'nutrilog-*.dump.age' -printf '%f\n' | sort; }
+
+target_tests() { # label, target-prefix (rsync: or rclone:), staging dir name
+    local label="$1" prefix="$2" st="$WORK/st_$1" rem="$WORK/rem_$1"
+    mkdir -p "$rem" "$st"
+    export BACKUP_DIR="$st" BACKUP_TARGET="$prefix$rem/"
+    [[ "$prefix" == rclone:* ]] && BACKUP_TARGET="$prefix$rem"
+
+    # (1) A fresh staging directory (rebuilt server) must never delete old remote files.
+    for d in 100 90 80 70 60; do mkfake "$rem" "$d"; done
+    printf 'foreign' > "$rem/other-project.txt"
+    "$HERE/backup.sh" 2>"$WORK/log" || { cat "$WORK/log" >&2; die "[$label] backup on fresh staging failed"; }
+    [[ "$(files_in "$rem" | wc -l)" == 6 ]] || die "[$label] old remote backups were deleted by a fresh server ($(files_in "$rem" | wc -l) left)"
+    [[ -f "$rem/other-project.txt" ]] || die "[$label] foreign remote file was deleted"
+    pass "[$label] fresh staging dir keeps all old remote backups and foreign files"
+
+    # (2) Pruned files disappear remotely; kept files stay.
+    rm -rf "$st"; mkdir -p "$st"; rm -f "$rem"/nutrilog-*
+    for d in $(seq 1 60); do mkfake "$st" "$d"; done
+    KEEP_DAILY=100 KEEP_WEEKLY=0 "$HERE/backup.sh" 2>/dev/null   # upload everything, prune nothing
+    [[ "$(files_in "$rem" | wc -l)" == 61 ]] || die "[$label] expected 61 remote files, got $(files_in "$rem" | wc -l)"
+    "$HERE/backup.sh" 2>/dev/null
+    [[ "$(files_in "$st")" == "$(files_in "$rem")" ]] || die "[$label] remote differs from local after pruning"
+    n="$(files_in "$st" | wc -l)"
+    (( n >= 11 && n <= 12 )) || die "[$label] unexpected number of kept backups: $n"
+    [[ -s "$st/pending-deletions.txt" ]] && die "[$label] pending list not cleared after success"
+    pass "[$label] pruned files are deleted remotely ($n kept), pending list cleared"
+
+    # (3) A failed remote deletion is retried and gives non-zero.
+    mkfake "$rem" 200
+    old="$(files_in "$rem" | head -1)"
+    echo "$old" > "$st/pending-deletions.txt"
+    mkdir -p "$WORK/failbin"
+    printf '#!/bin/sh\ncase "$*" in *--delete*|*" delete "*|"delete "*) exit 23;; esac\nexec %s "$@"\n' \
+        "$(command -v "${prefix%%:*}")" > "$WORK/failbin/${prefix%%:*}"
+    chmod +x "$WORK/failbin/${prefix%%:*}"
+    expect_fail "[$label] failing remote deletion gives non-zero" env PATH="$WORK/failbin:$PATH" "$HERE/backup.sh"
+    grep -qx "$old" "$st/pending-deletions.txt" || die "[$label] failed deletion was forgotten"
+    [[ -f "$rem/$old" ]] || die "[$label] file vanished although deletion failed"
+    "$HERE/backup.sh" 2>/dev/null
+    [[ ! -f "$rem/$old" ]] || die "[$label] deletion was not retried"
+    [[ ! -s "$st/pending-deletions.txt" ]] || die "[$label] pending list not cleared after retry"
+    pass "[$label] failed deletion is retried next run and then cleared"
+
+    # (4) Only strictly named files can be listed for deletion.
+    printf '../etc/passwd\nother-project.txt\nnutrilog-bad.dump.age\n' > "$st/pending-deletions.txt"
+    "$HERE/backup.sh" 2>/dev/null
+    [[ -f "$rem/other-project.txt" ]] || die "[$label] a non-matching pending name deleted a file"
+    pass "[$label] malformed pending names are ignored"
+}
+
+# (5) Retention counts days, not files: many backups on one day must not push out history.
+st="$WORK/st_days"; rem="$WORK/rem_days"; mkdir -p "$st" "$rem"
+for d in 1 2 3 4 5 6 7; do mkfake "$st" "$d"; done
+for h in 10 11 12 13 14 15 16; do mkfake "$st" 0 "$h"; done   # seven backups today
+BACKUP_DIR="$st" BACKUP_TARGET="rsync:$rem/" "$HERE/backup.sh" 2>/dev/null
+for d in 1 2 3 4 5 6; do   # today + 6 earlier days = the 7 most recent days
+    ls "$st" | grep -q "nutrilog-$(date -u -d "-$d days" +%Y%m%d)T" || die "history of $d days ago was pushed out"
 done
-"$HERE/backup.sh" 2>/dev/null
-n="$(find "$WORK/staging" -name 'nutrilog-*.dump.age' | wc -l)"
-(( n >= 11 && n <= 12 )) || die "unexpected number of kept backups: $n"
-newest="$(find "$WORK/staging" -name 'nutrilog-*.dump.age' | sort | tail -7 | wc -l)"
-[[ "$newest" == 7 ]] || die "daily backups missing"
-oldest="$(find "$WORK/staging" -name 'nutrilog-*.dump.age' | sort | head -1)"
-age_days=$(( ( $(date -u +%s) - $(date -u -d "$(basename "$oldest" | cut -c10-17)" +%s) ) / 86400 ))
-(( age_days <= 42 )) || die "a backup older than 42 days survived ($age_days days)"
-[[ "$(ls "$WORK/remote" | wc -l)" == "$n" ]] || die "target does not mirror the staging directory"
-pass "retention keeps $n files (7 daily + weekly), oldest $age_days days, target mirrors"
+[[ "$(ls "$st" | grep -c "nutrilog-$(date -u +%Y%m%d)T")" == 1 ]] || die "more than one backup kept for today"
+pass "retention keeps the newest backup of each of 7 days (extra same-day backups pruned)"
+
+target_tests rsync "rsync:"
+if command -v rclone >/dev/null; then
+    target_tests rclone "rclone:"
+else
+    echo "SKIP rclone tests: rclone is not installed"
+fi
 
 echo "ALL OK"
