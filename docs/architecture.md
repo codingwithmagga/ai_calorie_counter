@@ -79,7 +79,7 @@ Mobile app -> HTTPS/JSON -> FastAPI -> PostgreSQL
 
 ## Open decisions
 
-Platform (Expo, Android), authentication, food sources and sharing are decided
-in the [Phase 1 plan](./PHASE_1_PLAN.md#decisions); none of it is implemented
-yet. The exact host, the effect of ODbL on mixed data, and name and branding
-remain open.
+Platform (Expo, Android), authentication, food sources, sharing and hosting are
+decided in the [Phase 1 plan](./PHASE_1_PLAN.md#decisions); none of it is
+implemented yet. The effect of ODbL on mixed data, and name and branding remain
+open.

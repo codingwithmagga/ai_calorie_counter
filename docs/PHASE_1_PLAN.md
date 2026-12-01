@@ -37,11 +37,12 @@ rather than pretending to save offline.
 | Basic foods | BLS 4.0, imported locally, as the primary source | Covers unpackaged ingredients; CC BY 4.0 according to the [download page](https://www.blsdb.de/download) |
 | Packaged foods | Open Food Facts (OFF) by barcode only, cached | OFF limits are per IP and shared by all users behind the backend |
 | Sharing | Custom foods and recipes shared; everything else private | Several people eat the same meal |
-| Hosting | Docker Compose behind a reverse proxy on one self-managed host | The host will also run other projects |
+| Hosting | Docker Compose behind a reverse proxy on one rented server: Hetzner CX33; netcup VPS 500 on a monthly term if it is not available | The server will also run other projects |
 | Goals | Manual targets first, Mifflin–St Jeor as a suggestion | Usable earlier |
 
-Still open: the exact host (rented EU server or home server). Issue #16 decides
-it before #17. Both run the same containers.
+The server is rented when #17 starts. On 2026-12-01 Hetzner's website marked
+the CX33 as not available, so check availability then. Prices checked that day:
+CX33 8.99 EUR net per month plus backups, netcup VPS 500 9.50 EUR per month.
 
 ## Order, dependencies and estimates
 

@@ -28,7 +28,7 @@ Later: weight history, water, favorites/recent foods, offline use, statistics, A
 | API / data | Python FastAPI, PostgreSQL, SQLAlchemy 2, Alembic |
 | Authentication | Own FastAPI login: Argon2 password hashes and opaque, revocable database sessions; accounts created by an operator command |
 | Isolation | Server-enforced `user_id` filtering for every private table; shared foods and recipes require a valid session |
-| Hosting | Docker Compose behind a reverse proxy on one self-managed host shared with other projects; exact host open (#16) |
+| Hosting | Docker Compose behind a reverse proxy on one rented server shared with other projects: Hetzner CX33, netcup VPS 500 as fallback |
 | Distribution / CI | EAS Build internal distribution (APK) with `expo-updates`; GitHub Actions for lint, tests and build |
 
 Alternatives considered: Capacitor can reuse a web app but feels less native; Flutter requires learning Dart; Supabase reduces authentication code but adds an external provider and a second place for account deletion. Add libraries as needed rather than assuming all proposed tools are already installed.
@@ -89,4 +89,4 @@ Show clean architecture and API design, end-to-end types, authentication and iso
 
 Collect health-adjacent data sparingly; keep user data on the chosen backend, use HTTPS and encryption at rest where possible, and plan deletion and export. Respect OFF and BLS licensing/attribution and avoid Yazio branding. The app must include a no-medical-advice notice.
 
-Still to decide: exact host (rented EU server or home server), ODbL effect on mixed data, final name and branding.
+Still to decide: ODbL effect on mixed data, final name and branding.
