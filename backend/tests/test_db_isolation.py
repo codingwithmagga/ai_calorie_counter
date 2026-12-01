@@ -17,6 +17,8 @@ from app.database import get_db
 @pytest.fixture(scope="module")
 def probe_table(db_engine: Engine) -> Iterator[None]:
     with db_engine.begin() as conn:
+        # An aborted earlier run may have left it behind.
+        conn.execute(text("DROP SCHEMA IF EXISTS scratch CASCADE"))
         conn.execute(text("CREATE SCHEMA scratch"))
         conn.execute(
             text("CREATE TABLE scratch.probe (id serial PRIMARY KEY, label text)")
