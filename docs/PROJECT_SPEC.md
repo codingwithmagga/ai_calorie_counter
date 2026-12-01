@@ -28,7 +28,7 @@ Later: weight history, water, favorites/recent foods, offline use, statistics, A
 | API / data | Python FastAPI, PostgreSQL, SQLAlchemy 2, Alembic |
 | Authentication | Own FastAPI login: Argon2 password hashes and opaque, revocable database sessions; accounts created by an operator command |
 | Isolation | Server-enforced `user_id` filtering for every private table; shared foods and recipes require a valid session |
-| Hosting | Docker Compose behind a reverse proxy on one rented server shared with other projects: Hetzner CX23 (CX33 was not available on 2026-12-01) |
+| Hosting | Docker Compose behind a reverse proxy on one rented server shared with other projects: Hetzner CPX02 (larger types were not available on 2026-12-01; to be enlarged later) |
 | Distribution / CI | EAS Build internal distribution (APK) with `expo-updates`; GitHub Actions for lint, tests and build |
 
 Alternatives considered: Capacitor can reuse a web app but feels less native; Flutter requires learning Dart; Supabase reduces authentication code but adds an external provider and a second place for account deletion. Add libraries as needed rather than assuming all proposed tools are already installed.

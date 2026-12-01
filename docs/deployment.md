@@ -18,10 +18,18 @@ Internet --80/443--> Caddy (project "proxy") --network "proxy"--> backend (proje
                                                                   PostgreSQL 17
 ```
 
-- **Server:** Hetzner CX23 (x86, 2 vCPU, 4 GB RAM, 40 GB disk; CX33 was not
-  available on 2026-12-01), public IPv4 and IPv6. It is shared with other
-  projects, so every container has a memory limit (PostgreSQL 384 MB, backend
-  192 MB with one worker, Caddy 96 MB) and PostgreSQL uses small buffers.
+- **Server:** Hetzner CPX02 (x86, 1 vCPU, 1 GB RAM, 20 GB disk, Helsinki; larger
+  types were not available on 2026-12-01; to be enlarged later), Ubuntu 26.04
+  LTS, public IPv4 and IPv6. **NutriLog alone fits; further projects such as n8n
+  need a bigger server first** (see [Enlarging the server](#enlarging-the-server)).
+  Every container has a memory limit (PostgreSQL 256 MB, backend 160 MB with one
+  worker, Caddy 64 MB, together 480 MB, leaving about 500 MB for the OS, Docker,
+  sshd and the page cache) and CPU limits that fit one vCPU (0.8 / 0.5 / 0.3).
+  PostgreSQL uses small buffers (`shared_buffers` 32 MB, 15 connections).
+  Measured locally with the limits in place (600 requests to `/health` and
+  `/app-info`, the migration step and a backup run on an empty database):
+  peak memory about 19 MiB PostgreSQL, 48 MiB backend, 14 MiB Caddy, no OOM kill,
+  no restart. A real database with data will use more; watch `docker stats`.
 - **Layout on the server:** the repository in `/opt/nutrilog`; secrets in
   `/etc/nutrilog/` (root, mode 0600), never in git.
 - **Three roles in PostgreSQL:** `postgres` (superuser: administration and
@@ -36,8 +44,13 @@ Internet --80/443--> Caddy (project "proxy") --network "proxy"--> backend (proje
   `/openapi.json` in production. The container runs as a non-root user with a
   read-only file system and no capabilities.
 - **Client IP:** Caddy sets `X-Forwarded-For`. The backend accepts forwarding
-  headers only from `FORWARDED_ALLOW_IPS`, the fixed address of Caddy on the
-  `proxy` network (172.30.0.2). Direct requests cannot spoof it.
+  headers only from `FORWARDED_ALLOW_IPS`: the fixed IPv4 (172.30.0.2) and IPv6
+  (`fd7a:6e75:7472::2`) addresses of Caddy on the `proxy` network. Direct
+  requests cannot spoof it. The `proxy` network is **dual-stack** on purpose: if
+  it were IPv4-only, IPv6 clients would reach Caddy through Docker's userland
+  proxy and all appear with the Docker gateway address, which would put every
+  IPv6 user into one bucket of the per-IP login limit. The backend listens on
+  IPv6 only (`::`), reached by Caddy over the proxy network.
 
 ## What only the owner can do
 
@@ -45,12 +58,12 @@ In this order (details in the sections below):
 
 1. Register `familie-schoos.de`; choose host names, for example
    `nutrilog.familie-schoos.de`.
-2. Create the Hetzner CX23 with an SSH key, the Cloud Firewall and DNS records
+2. Create the Hetzner CPX02 with an SSH key, the Cloud Firewall and DNS records
    (A **and** AAAA).
 3. Run the [server checklist](#server-setup-checklist), then the
    [first deployment](#first-deployment).
-4. Choose the backup target, create the `age` key pair on your own computer and
-   install the [backups](#backups). Do one [restore test](#restore).
+4. Order the Hetzner Storage Box (backup target), create the `age` key pair on
+   your own computer and install the [backups](#backups). Do one [restore test](#restore).
 5. Create the Expo account and project, run `eas init` and `eas update:configure`
    ([mobile release](#mobile-release)), put the real API URL into `eas.json`.
 6. Build the APK, install it on a phone outside the home network, check the
@@ -66,8 +79,13 @@ In this order (details in the sections below):
 Do these once, in this order, as root or with sudo. Keep a second SSH session
 open while you change SSH or firewall settings.
 
-1. **Create the server** with your SSH public key and no root password. Choose
-   Debian 13 or Ubuntu 24.04 LTS.
+1. **Create the server** with your SSH public key and no root password (Ubuntu
+   26.04 LTS, as rented). Packages checked in public sources on 2026-12-01:
+   Docker's apt repository has a `resolute` (Ubuntu 26.04) suite with `docker-ce`
+   and `docker-compose-plugin`; Ubuntu's archive has `age` (1.2.1), `rsync` and
+   `unattended-upgrades` for `resolute`. The scripts were tested with `age` 1.3.2;
+   age 1.2.1 on the server is **unverified** (the options used exist in both
+   versions). Nothing was installed on a real 26.04 system.
 2. **Hetzner Cloud Firewall (outer layer).** Create a firewall and attach it to
    the server. Inbound rules, each for both `0.0.0.0/0` **and** `::/0` (IPv6
    needs its own entries): TCP 22, TCP 80, TCP 443, UDP 443. Everything else is
@@ -82,39 +100,92 @@ open while you change SSH or firewall settings.
    certificate issuance, because Let's Encrypt prefers IPv6; check both with
    `dig +short A host` and `dig +short AAAA host` before the first start. Use a
    low TTL while testing.
-4. **Users and SSH.** Create a normal user in the `sudo` group with your key.
-   In `/etc/ssh/sshd_config.d/10-hardening.conf` set `PermitRootLogin no`,
-   `PasswordAuthentication no`, `KbdInteractiveAuthentication no`; run
-   `sshd -t`, then `systemctl reload ssh`, and log in again in a new session
-   before closing the old one.
+4. **Users and SSH.** Create a normal user in the `sudo` group with your public
+   key in `~/.ssh/authorized_keys`. The server has no passwords, so `sudo` needs
+   either a password you set for that user (`passwd`) or a `NOPASSWD` rule in
+   `/etc/sudoers.d/` (edit it with `visudo -f`). **Before disabling root login,
+   open a second session as the new user and check both that the key login works
+   and that `sudo -i` works.** Only then create
+   `/etc/ssh/sshd_config.d/00-hardening.conf` with `PermitRootLogin no`,
+   `PasswordAuthentication no`, `KbdInteractiveAuthentication no`. The file name
+   matters: sshd reads the drop-ins in alphabetical order and the **first** value
+   of an option wins, so a provider or cloud-init file such as
+   `50-cloud-init.conf` that sets `PasswordAuthentication yes` would otherwise win
+   over a later name. Check the effective values with `sshd -T | grep -E
+   'permitrootlogin|passwordauthentication'`. Then `sshd -t` and apply with
+   `systemctl restart ssh`. (On Ubuntu, sshd is socket-activated: `ssh.socket`
+   listens and starts `ssh.service` on demand, so `systemctl reload ssh` can fail
+   or do nothing when the service is not running; `restart` is correct and keeps
+   existing sessions. Changing the port would need `ssh.socket` instead, which we
+   do not do.) Test a fresh login again before closing the old session. If you
+   lock yourself out, the Hetzner Cloud Console (web console of the server) gives
+   access without SSH; fix the file there.
 5. **Updates.** `apt update && apt full-upgrade`, reboot, then
    `apt install unattended-upgrades` and enable it
    (`dpkg-reconfigure -plow unattended-upgrades`). Docker images are not
    covered by this: see [updating](#update).
-6. **Swap file** (4 GB RAM is shared; swap prevents the kernel killing
-   PostgreSQL during a spike):
+6. **Swap file: required** on this 1 GB server, and **before** the first
+   `docker build` or `docker compose up` (the image build alone needs roughly
+   200-300 MB; without swap the kernel's OOM killer may stop sshd or PostgreSQL):
    ```sh
    fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
    echo '/swapfile none swap sw 0 0' >> /etc/fstab
    echo 'vm.swappiness=10' > /etc/sysctl.d/99-swap.conf && sysctl --system
    ```
-7. **Disk (40 GB).** Limit the journal (`SystemMaxUse=200M` in
+7. **Disk (20 GB; the swap file takes 2 of it, the OS and Docker about 6-8).**
+   Limit the journal (`SystemMaxUse=100M` in
    `/etc/systemd/journald.conf.d/size.conf`). Container logs rotate by
-   themselves (3 x 10 MB per container in the compose files). Look at
-   `df -h` and `docker system df` now and then; remove old images with
-   `docker image prune` (keep the previous backend tag for rollback).
+   themselves (3 x 10 MB per container in the compose files). After every
+   update run `docker image prune -f` and `docker builder prune -f` (dangling
+   images and build cache, which otherwise grow by about 300 MB per build), and
+   keep only the current and the previous `nutrilog-backend` tag
+   (`docker image ls nutrilog-backend`; remove older tags with `docker rmi`).
+   Check `df -h` and `docker system df` regularly; alarm yourself at 80 percent.
    Backups are small (the staging copy holds at most about 11 files).
 8. **Docker.** Install Docker Engine and the Compose plugin from Docker's apt
-   repository (follow docs.docker.com for your distribution). Do not add other
+   repository (follow docs.docker.com, Ubuntu instructions; the suite for 26.04 is
+   `resolute`). Do not add other
    users to the `docker` group unless you accept that they are root.
 9. **Time.** `timedatectl` should show the clock synchronised; certificates and
    backup names depend on it.
 10. **Tools for backups:** `apt install age rsync` (and `rclone` if you use it).
-11. **Create the shared network once** (the fixed range keeps Caddy at a known
-    address; dynamic addresses come from the upper half, so they never collide):
+    `rsync` must also exist on the Storage Box side; Hetzner provides it.
+11. **Create the shared network once**, dual-stack (the fixed addresses keep Caddy
+    at known IPv4 and IPv6 addresses; dynamic addresses come from the upper half
+    of each range, so they never collide). This needs a current Docker Engine
+    (tested with 29.5; IPv6 networks without daemon settings need Docker 28 or
+    newer):
     ```sh
-    docker network create --subnet 172.30.0.0/24 --ip-range 172.30.0.128/25 proxy
+    docker network create --ipv6 \
+      --subnet 172.30.0.0/24 --ip-range 172.30.0.128/25 \
+      --subnet fd7a:6e75:7472::/64 --ip-range fd7a:6e75:7472:0:8000::/65 proxy
     ```
+    `fd7a:6e75:7472::/64` is a private (ULA) range used only inside Docker; the
+    server's public IPv6 address is not involved. If you must use other ranges,
+    change `PROXY_IP`, `PROXY_IP6` (proxy.env) and `FORWARDED_ALLOW_IPS` to match.
+
+## Enlarging the server
+
+The CPX02 is meant to be enlarged before a second project (such as n8n) is added.
+In the Hetzner console choose **Rescale** and select **"CPU and RAM only"**: the
+disk stays at 20 GB, so you can still go back to the smaller type later (a
+rescale that also enlarges the disk cannot be undone). Stay in the same CPU
+architecture (x86, so another CPX or CX type, not Arm); the public IPv4 and IPv6
+addresses stay. The server is powered off for a short time during the rescale:
+take a [backup](#backups) first. Afterwards raise the limits in
+`deploy/compose.yaml` and `deploy/proxy/compose.yaml` and apply them with
+`$APP up -d` and `$PROXY up -d`:
+
+| Setting | 1 GB (now) | 2 GB | 4 GB |
+| --- | --- | --- | --- |
+| PostgreSQL `mem_limit` / `shared_buffers` / `effective_cache_size` | 256m / 32MB / 96MB | 512m / 128MB / 512MB | 1g / 256MB / 1GB |
+| `max_connections`, `work_mem` | 15, 2MB | 20, 4MB | 30, 8MB |
+| backend `mem_limit` (more workers need about 50 MB each) | 160m | 256m | 384m (2 workers) |
+| swap | 2 GB | 2 GB | 2 GB |
+
+The values for 2 and 4 GB are rough starting points, not measured. Disk can only
+be grown with a full rescale (which is not reversible); add a Hetzner volume
+instead if you need space and want to keep the option to go back.
 
 ## First deployment
 
@@ -145,6 +216,16 @@ $PROXY up -d
 curl -fsS https://<your-host>/health
 curl -s -o /dev/null -w '%{http_code}\n' https://<your-host>/docs   # must print 404
 ```
+
+**Check the client IP on the server (not testable locally).** From a phone on
+mobile data, preferably once with IPv4 and once with IPv6 (for example a phone
+or computer on a network with IPv6 only on one family; `curl -4` and `curl -6`
+from another machine also work), request `/health` and read the backend log:
+`$APP logs backend | grep GET | tail`. Each request must show the real public
+address of that client, not an address in 172.30.0.0/24 or `fd7a:6e75:7472::/64`.
+If every IPv6 request shows an internal address, the `proxy` network is not
+dual-stack or Docker is too old: fix that before building the login rate limit
+(#9) on the client IP.
 
 Caddy obtains the certificate on the first request; watch it with
 `$PROXY logs -f`. If DNS is not ready, Let's Encrypt rate limits apply to
@@ -204,9 +285,32 @@ updates), rebuild and restart; `unattended-upgrades` does not update containers.
 `deploy/backup/backup.sh` runs `pg_dump --format=custom` inside the database
 container, encrypts the stream with `age` using the **public** key only, writes
 it to a hidden partial file, renames it only after the whole pipeline succeeded
-(`pipefail`; a dump that dies half way leaves no file), prunes to 7 daily +
-4 weekly files, and mirrors the directory to the target. Any failure gives a
-non-zero exit code. The private key never touches the server.
+(`pipefail`; a dump that dies half way leaves no file), prunes locally, uploads,
+and then removes pruned files at the target. Any failure gives a non-zero exit
+code. The private key never touches the server.
+
+- **Retention counts days, not files:** the newest backup of each of the 7 most
+  recent days, plus the newest backup of each of the 4 most recent other ISO
+  weeks. Extra backups on one day (for example manual ones before a migration)
+  never push older days out; only the newest of that day is kept.
+- **The upload never deletes** (`rsync` without `--delete`, `rclone copy`), so a
+  new or rebuilt server with an empty staging directory cannot wipe the older
+  backups at the target. Remote deletion is limited to files this host pruned
+  itself: their exact names (strict pattern `nutrilog-YYYYMMDDTHHMMSSZ.dump.age`)
+  are queued in `BACKUP_DIR/pending-deletions.txt` and removed at the target after
+  a successful upload. The queue is emptied only when the deletion succeeded; a
+  failure gives a non-zero exit code and is retried on the next run.
+- **Consequence on a rebuilt server:** files that an earlier server pruned
+  locally, or that exist at the target from before, are not removed by the new
+  server. Delete old remote backups by hand once they are older than the
+  retention period; otherwise the promise that a deleted account disappears from
+  backups after about 5 weeks ([decisions](./decisions.md#secrets-and-backups))
+  does not hold for them.
+- **A compromised server can still delete or overwrite remote backups** with the
+  credentials stored on it. For protection against that, use a target with
+  snapshots or an append-only mode (a Hetzner Storage Box has snapshots; object
+  storage has versioning/object lock; rclone/ssh keys can be restricted to
+  add-only), and keep the credentials on the server limited to that target.
 
 Setup:
 
@@ -215,14 +319,40 @@ Setup:
    backups cannot be read. Copy only the printed public key (`age1...`).
 2. `cp deploy/backup/backup.env.example /etc/nutrilog/backup.env`, chmod 600, set
    `AGE_RECIPIENT`, `BACKUP_DIR` and `BACKUP_TARGET`.
-3. **Target (open; not chosen yet).** Either `rsync:user@host:path/` (rsync over
-   ssh, for example a Hetzner Storage Box; create a dedicated ssh key for root,
-   set `RSYNC_SSH`) or `rclone:remote:path` (any object storage; run
-   `rclone config` as root). A second provider avoids sharing account loss with
-   the server; see [decisions](./decisions.md#secrets-and-backups). The `rsync`
-   mirror deletes remote files that were pruned locally, so use a directory only
-   for these backups. Only the rsync form was tested; the rclone branch is
-   untested.
+3. **Target: Hetzner Storage Box (decided by the owner, not ordered yet).**
+   Checked in Hetzner's public documentation on 2026-12-01: the Storage Box
+   offers rsync and SSH on **port 23** (activate "SSH support" in the settings
+   first); only `/home` is writable and **relative paths** are recommended (use
+   `nutrilog/`, never a leading `/`); public keys must be in OpenSSH format
+   (not RFC4716); `rsync --delete` is documented; sub-accounts see only their own
+   sub-directory; automatic snapshots can be enabled and are stored on the
+   Storage Box itself (they count against its capacity). Recommended setup:
+   1. Order the Storage Box and enable SSH support.
+   2. Create a **sub-account** for NutriLog (own directory), not the main user.
+   3. On the server, as root: `ssh-keygen -t ed25519 -f /root/.ssh/nutrilog_backup -N ''`;
+      add the public key to the sub-account (Hetzner console); put the Storage
+      Box's host key into `known_hosts` by `ssh-keyscan -p 23 <box host>` and
+      **compare its fingerprint with the one in Hetzner's documentation** before
+      trusting it.
+   4. Enable **automatic snapshots**. A compromised server can delete the files
+      it can reach, but not the snapshots (they are managed with the Hetzner
+      account, not with the SSH key); this is the protection against that.
+   5. Set `BACKUP_TARGET=rsync:uXXXXX-subN@uXXXXX.your-storagebox.de:nutrilog/`
+      and `RSYNC_SSH` as in `backup.env.example`; first test with
+      `rsync -e "ssh -p 23 -i ..." --list-only uXXXXX-subN@...:nutrilog/`.
+   The Storage Box shares the provider and the account with the server (account
+   loss, billing problems), which the provider's server backups do as well; see
+   [decisions](./decisions.md#secrets-and-backups). **Not verified:** that
+   `rsync` with `--include/--exclude` filters plus `--delete`, which the script
+   uses to remove exactly the pruned files, is accepted by the Storage Box's
+   restricted rsync (the documentation shows plain `--delete`; the client sends
+   the filter rules, so it should work). Test it once with a throw-away file
+   before relying on retention; if it fails the backup run exits non-zero
+   (the deletion is retried every run, uploads still work). `rclone:remote:path`
+   (any object storage; `rclone config` as root) remains possible. Use a
+   directory only for these backups. Both forms are tested in
+   `test-roundtrip.sh` against local paths (the rclone test needs `rclone`
+   installed; real ssh and the Storage Box were not tested).
 4. Install the timer:
    ```sh
    cp deploy/backup/nutrilog-backup.{service,timer} /etc/systemd/system/
@@ -236,8 +366,8 @@ Setup:
 5. Provider server backups are a second layer, not a replacement.
 
 `deploy/backup/test-roundtrip.sh` tests the scripts with a throwaway PostgreSQL
-container (needs docker, `age`, `rsync`): encrypted file, restore with data
-comparison, refusal of a non-empty database, wrong key, failing dump, retention.
+container (needs docker, `age`, `rsync`, optionally `rclone`): encrypted file, restore with data
+comparison, refusal of a non-empty database, wrong key, failing dump, day-based retention, no remote deletion from a fresh staging directory, deletion of pruned files, and retry of a failed deletion (for rsync and, if installed, rclone).
 
 ## Restore
 
@@ -281,7 +411,7 @@ The proxy knows nothing about applications except the site files in
 4. `$PROXY up -d` (recreates Caddy with the new variable; sites are read from the
    mounted directory). Check `$PROXY logs`.
 
-Caddy at 172.30.0.2 is the only address NutriLog trusts for forwarding headers.
+Caddy (172.30.0.2 and `fd7a:6e75:7472::2`) is the only address NutriLog trusts for forwarding headers.
 Every container on the `proxy` network can still reach the other proxied
 services' ports, so put only web front ends there, never databases.
 
@@ -304,8 +434,14 @@ new APK, which is the correct outcome.
 
 Configuration in the repository (`mobile/`):
 
+- **Language:** the app's texts are German (informal "du"), decided in
+  [decisions](./decisions.md#app-language); there is no i18n library yet.
 - `app.json`: application ID `de.familieschoos.nutrilog` (decided), `version`
-  (compared with `MIN_APP_VERSION` and shown in the app), `android.versionCode`,
+  (baked into the APK; the app compares this installed version, read with
+  `expo-application`, with `MIN_APP_VERSION`. It deliberately does not use the
+  version from an OTA update's manifest, which would let an old APK claim to be
+  new. Where no native version exists, for example in development, the app says it
+  cannot tell whether it is current), `android.versionCode`,
   camera permission text. `expo-camera` asks for the permission only on the scan
   screen, and the audio permission is removed.
 - `eas.json`: profiles `preview` and `production`, both `distribution: internal`
@@ -366,7 +502,8 @@ not confirmed); see [decisions](./decisions.md#android-developer-verification-ch
 The same files can run on one machine without a real domain:
 
 ```sh
-docker network create --subnet 172.30.0.0/24 --ip-range 172.30.0.128/25 nutrilog_test_proxy
+docker network create --ipv6 --subnet 172.30.0.0/24 --ip-range 172.30.0.128/25 \
+  --subnet fd7a:6e75:7472::/64 --ip-range fd7a:6e75:7472:0:8000::/65 nutrilog_test_proxy
 # env files with PROXY_NETWORK=nutrilog_test_proxy; proxy.env additionally:
 #   NUTRILOG_HOST=nutrilog.localhost HTTP_PORT=18080 HTTPS_PORT=18443 CADDYFILE=./Caddyfile.local
 docker compose -p nutrilog_test --env-file test.env -f deploy/compose.yaml up -d

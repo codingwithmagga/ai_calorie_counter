@@ -23,7 +23,7 @@ Local migrations: Alembic + DATABASE_URL -> PostgreSQL (Compose)
   (`src/api`). It shows loading, ok, network error, timeout, HTTP error and
   malformed-response states, an "outdated" screen with the APK link when the
   app version is below `min_app_version`, and says so when the check itself
-  fails. The base URL comes from `EXPO_PUBLIC_API_URL`; release builds accept
+  fails. The UI texts are German (see [decisions](./decisions.md#app-language)). The base URL comes from `EXPO_PUBLIC_API_URL`; release builds accept
   https only. `app/scan.tsx` is a scanning spike (`expo-camera`, EAN-13/EAN-8/UPC,
   permission asked on that screen only). `expo-updates` is installed with the
   `fingerprint` runtime version policy; the update URL needs an Expo project and
