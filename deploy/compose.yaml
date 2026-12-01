@@ -30,22 +30,22 @@ services:
       timeout: 5s
       retries: 6
       start_period: 20s
-    # Sized for a 4 GB server shared with other projects: a few connections
-    # and small buffers are plenty for a family of users.
+    # Sized for a 1 GB server (Hetzner CPX02): a few connections and small
+    # buffers are plenty for a family. Raise these when the server is enlarged.
     command:
       - postgres
       - -c
-      - shared_buffers=64MB
+      - shared_buffers=32MB
       - -c
-      - effective_cache_size=192MB
+      - effective_cache_size=96MB
       - -c
-      - work_mem=4MB
+      - work_mem=2MB
       - -c
-      - maintenance_work_mem=32MB
+      - maintenance_work_mem=16MB
       - -c
-      - max_connections=20
-    mem_limit: 384m
-    cpus: 1.0
+      - max_connections=15
+    mem_limit: 256m
+    cpus: 0.8
     pids_limit: 200
     security_opt: ["no-new-privileges:true"]
     logging: *logging
@@ -71,8 +71,8 @@ services:
     tmpfs: [/tmp]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
-    mem_limit: 192m
-    cpus: 1.0
+    mem_limit: 160m
+    cpus: 0.5
     pids_limit: 100
     logging: *logging
 
@@ -93,7 +93,8 @@ services:
     tmpfs: [/tmp]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
-    mem_limit: 256m
+    mem_limit: 160m
+    cpus: 0.5
     logging: *logging
 
 networks:
