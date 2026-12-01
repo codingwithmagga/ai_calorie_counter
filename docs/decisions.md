@@ -4,8 +4,8 @@ This records the decisions behind issue #16. It is a planning document: nothing
 here is implemented unless another document says so. Decisions already made in
 the [Phase 1 plan](./PHASE_1_PLAN.md#decisions) (Expo on Android, APK
 distribution, operator-created accounts with database sessions, BLS and Open
-Food Facts, shared custom foods and recipes, Hetzner CX33 with netcup VPS 500 as
-fallback) are not repeated or reopened.
+Food Facts, shared custom foods and recipes, Hetzner CX23, because the CX33 was not
+available on 2026-12-01) are not repeated or reopened.
 
 Status labels used below:
 
@@ -77,14 +77,12 @@ object storage). **Open until #17:** the exact storage target.
   provider avoids that at the cost of a second account. The provider's server
   backups also contain deleted data until they expire; check that their
   retention is not longer than the 5-week promise.
-- If netcup is used instead of Hetzner, check which backup options it offers
-  before renting.
 - A backup is only real once a restore has been tested; #17 and #15 include a
   restore test.
 
 ## Hosting
 
-Server choice is in the Phase 1 plan. **Open:** domain registration, CX33 availability and
+Server choice is in the Phase 1 plan. **Open:** domain registration and
 the backup target (see below).
 
 **Proposed:** TLS certificates are issued automatically by the reverse proxy
@@ -290,8 +288,6 @@ planned library is Zod (the specification already lists it). The dependency is
 
 - **Domain:** `familie-schoos.de` is chosen; the owner checked that it is free.
   Register it before #17 (HTTPS). Proposed: one subdomain per project.
-- **Hetzner CX33 availability** (shown unavailable on 2026-12-01), and for
-  netcup the contract term, VAT and backup options.
 - **Backup storage target** for the encrypted dumps (same provider or a second
   one), until #17.
 - **Android verification:** whether to use the limited distribution account

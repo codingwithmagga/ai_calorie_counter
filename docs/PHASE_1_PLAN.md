@@ -38,12 +38,13 @@ rather than pretending to save offline.
 | Packaged foods | Open Food Facts (OFF) by barcode only, cached | OFF limits are per IP and shared by all users behind the backend |
 | Sharing | Custom foods and recipes shared; everything else private | Several people eat the same meal |
 | Further decisions | Login names, sessions, nutrition rules, diary date, errors, backups | Recorded in [decisions](./decisions.md) |
-| Hosting | Docker Compose behind a reverse proxy on one rented server: Hetzner CX33; netcup VPS 500 on a monthly term if it is not available | The server will also run other projects |
+| Hosting | Docker Compose behind a reverse proxy on one rented server: Hetzner CX23 (CX33 was not available on 2026-12-01) | The server will also run other projects |
 | Goals | Manual targets first, Mifflin–St Jeor as a suggestion | Usable earlier |
 
-The server is rented when #17 starts. On 2026-12-01 Hetzner's website marked
-the CX33 as not available, so check availability then. Prices checked that day:
-CX33 8.99 EUR net per month plus backups, netcup VPS 500 9.50 EUR per month.
+The server is a Hetzner CX23 (x86, 2 vCPU, 4 GB RAM, 40 GB disk) with public
+IPv4 and IPv6, because the CX33 was not available on 2026-12-01. Memory and disk
+are small for several projects; the deployment is sized for that (see
+[deployment](./deployment.md)).
 
 ## Order, dependencies and estimates
 

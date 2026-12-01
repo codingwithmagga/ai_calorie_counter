@@ -30,7 +30,7 @@ npm ci
 npm start
 ```
 
-Follow Expo's instructions to launch on a device or simulator. The screen is a placeholder, not a connected diary.
+Follow Expo's instructions to launch on a device or simulator. The start screen calls `/health` and `/app-info` (set `EXPO_PUBLIC_API_URL`, for example `http://<your-laptop-ip>:8000`; plain http works only in development builds) and links to a barcode scanning spike. It is not a diary yet.
 
 ## Checks and API contract
 
@@ -48,6 +48,7 @@ npm run generate-api
 npm run typecheck
 npm run lint
 npm run format:check
+npm test
 ```
 
-Regenerate and commit `backend/openapi.json` and `mobile/src/api/schema.d.ts` whenever the API changes. The mobile app uses `openapi-fetch` with these generated types. The tests need the separate `nutrilog_test` database described in the [development notes](docs/development.md#backend-tests), which also cover migrations and builds.
+Regenerate and commit `backend/openapi.json` and `mobile/src/api/schema.d.ts` whenever the API changes. The mobile app uses `openapi-fetch` with these generated types. The tests need the separate `nutrilog_test` database described in the [development notes](docs/development.md#backend-tests), which also cover migrations and builds. Production deployment, backups and the Android release are in [deployment](docs/deployment.md).

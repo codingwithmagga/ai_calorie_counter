@@ -8,24 +8,31 @@ planning baseline for product scope and future requirements; the
 ## Implemented today
 
 ```text
-Expo Router app                    HTTP client (not used by the screen)
-  app/_layout.tsx -> app/index.tsx   createApiClient(baseUrl)
-                                            |
-                                            | may call API when used
-                                            v
-                                   FastAPI GET /health -> {"status": "ok"}
+Expo Router app                    API client + Zod validation
+  app/index.tsx (start screen) ----> GET /health, GET /app-info
+  app/scan.tsx (expo-camera spike)         |
+                                           v
+                                   FastAPI (/health, /app-info)
 
 OpenAPI: FastAPI -> backend/openapi.json -> mobile/src/api/schema.d.ts
 Local migrations: Alembic + DATABASE_URL -> PostgreSQL (Compose)
 ```
 
-- **Mobile:** Expo Router renders a static placeholder screen. The
-  `openapi-fetch` client accepts a caller-provided base URL and uses generated
-  TypeScript types, but the screen does not instantiate it or call the API.
-  Generated types do not validate response bodies at runtime.
-- **Backend:** `app/main.py` defines the FastAPI application and its only
-  application endpoint, `GET /health`, with a Pydantic response model. FastAPI
-  exposes its interactive API documentation at `/docs`.
+- **Mobile:** the start screen calls `/health` and `/app-info` through the
+  `openapi-fetch` client and validates both responses at runtime with Zod
+  (`src/api`). It shows loading, ok, network error, timeout, HTTP error and
+  malformed-response states, an "outdated" screen with the APK link when the
+  app version is below `min_app_version`, and says so when the check itself
+  fails. The base URL comes from `EXPO_PUBLIC_API_URL`; release builds accept
+  https only. `app/scan.tsx` is a scanning spike (`expo-camera`, EAN-13/EAN-8/UPC,
+  permission asked on that screen only). `expo-updates` is installed with the
+  `fingerprint` runtime version policy; the update URL needs an Expo project and
+  is not configured yet (see [deployment](./deployment.md#mobile-release)).
+- **Backend:** `app/main.py` builds the FastAPI application from `app/settings.py`
+  and has two public endpoints with Pydantic response models: `GET /health` and
+  `GET /app-info` (minimum app version and APK URL from settings). API documentation is
+  served in development only; with `APP_ENV=production` unsafe settings stop the
+  start-up.
 - **Persistence:** Compose provides a local PostgreSQL service, bound to
   `127.0.0.1`, with a named volume and development-only credentials. Alembic
   requires `DATABASE_URL` and uses `app.database.Base` metadata.
@@ -41,12 +48,15 @@ Local migrations: Alembic + DATABASE_URL -> PostgreSQL (Compose)
 ## Current trust boundaries
 
 The mobile app and any API caller are outside the backend trust boundary.
-The health endpoint is public and returns only a fixed status; there is no
+The health and app-info endpoints are public and return only a fixed status and the configured version information; there is no
 authentication, authorization, user data or server-side user isolation yet.
 The generated types do not authenticate callers or validate network data.
-Local HTTP and Compose credentials are for development, not a production
-security configuration. No production transport, deployment or encryption
-configuration is implemented here.
+Local HTTP and the root `compose.yaml` credentials are for development only.
+`deploy/` contains a production configuration (HTTPS through Caddy, separate
+owner and application database roles, encrypted backups); it is prepared and
+tested locally but **not yet running on a server** (see [deployment](./deployment.md)).
+The client IP is taken from forwarding headers only when the request comes from
+the proxy address.
 
 ## Planned target and invariants
 
