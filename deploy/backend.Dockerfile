@@ -21,8 +21,8 @@ WORKDIR /app
 COPY --from=build --chown=root:root /app /app
 USER 10001:10001
 EXPOSE 8000
-# Behind the reverse proxy only. Forwarding headers are honoured solely for
+# One worker: enough for a family and keeps memory low. Behind the reverse proxy only. Forwarding headers are honoured solely for
 # addresses listed in FORWARDED_ALLOW_IPS (uvicorn reads it from the environment).
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
     CMD ["python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4).status == 200 else 1)"]
