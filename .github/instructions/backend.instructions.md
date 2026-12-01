@@ -9,9 +9,9 @@ applyTo: "backend/**"
   patterns. Validate requests and define explicit response schemas; keep
   failures visible and avoid broad catches or silent fallbacks.
 - For future private resources, derive identity from validated authentication
-  and enforce ownership in server-side queries and mutations, including custom
-  foods. Test access by another user and account deletion; neither auth nor
-  user-owned data exists yet.
+  and enforce ownership in server-side queries and mutations. Custom foods and
+  recipes are shared with signed-in users. Test access by another user and
+  account deletion; neither auth nor user-owned data exists yet.
 - When diary entries are implemented, persist immutable calorie and nutrient
   snapshots and test that later food edits do not rewrite history.
 - Follow [development notes](../../docs/development.md) for `DATABASE_URL`,

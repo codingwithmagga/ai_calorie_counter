@@ -54,31 +54,32 @@ The following are requirements for future work, **not implemented features**:
 Mobile app -> HTTPS/JSON -> FastAPI -> PostgreSQL
                                |
                                -> Open Food Facts adapter and server cache
+                               (BLS imported into PostgreSQL)
 ```
 
 - Authenticate users and derive identity from validated credentials, never
   from a request body or another client-controlled user ID. Enforce ownership
-  on the server for all reads and writes of user-owned records. Custom foods
-  remain private to their owner; no family or sharing access is planned.
+  on the server for all reads and writes of user-owned records. Diary,
+  profile and goals stay private. Custom foods and recipes are shared between
+  all signed-in accounts of the installation and must not reveal who logged them.
 - Store calorie and nutrient snapshots on diary entries. They must remain
-  unchanged when the source food is corrected or changed, preserving historical
+  unchanged when the source food or recipe changes, preserving historical
   totals. Test both snapshot preservation and cross-user isolation.
 - Use OpenAPI as the contract across backend and mobile. Validate untrusted
   input at boundaries, handle failures explicitly, and keep generated
   artifacts and consumers synchronized.
 - Minimize health-adjacent data collection and logging. Plan HTTPS, appropriate
   encryption at rest, account deletion and export; do not commit secrets or
-  real user data. Respect Open Food Facts attribution and licensing, and do not
-  integrate BLS before its licensing is confirmed.
-- Profile, diary, food search, barcode scanning and private foods are planned
-  for the MVP. Local SQLite caching and offline synchronization, recipes,
-  statistics, AI recognition and wearables are later plans, not current
-  capabilities.
+  real user data. Respect Open Food Facts and BLS attribution and licensing;
+  re-check the BLS licence when importing it.
+- Diary, local food search, shared foods and recipes, barcode scanning, profile
+  and goals are planned for the MVP. Local SQLite caching and offline
+  synchronization, statistics, AI recognition and wearables are later plans,
+  not current capabilities.
 
 ## Open decisions
 
-As recorded in the [specification](./PROJECT_SPEC.md#quality-privacy-and-open-decisions),
-the final mobile platform choice, authentication approach, hosting and budget,
-optional web support, BLS licensing, and name and branding remain open. Expo
-and FastAPI are present in the scaffold; that does not settle the remaining
-product and deployment decisions.
+Platform (Expo, Android), authentication, food sources, sharing and hosting are
+decided in the [Phase 1 plan](./PHASE_1_PLAN.md#decisions); none of it is
+implemented yet. The effect of ODbL on mixed data, and name and branding remain
+open.

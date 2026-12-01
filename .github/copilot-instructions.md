@@ -13,8 +13,9 @@
 
 - Enforce user isolation on the server for every user-owned resource. Derive
   identity from validated authentication, never from a client-supplied user ID.
-  Custom foods are private to their owner; the client is not an authorization
-  boundary. Authentication and user data are not implemented yet.
+  Custom foods and recipes are shared with signed-in users; diary, profile and
+  goals are private. The client is not an authorization boundary.
+  Authentication and user data are not implemented yet.
 - Preserve immutable nutrition snapshots on diary entries when food data
   changes; do not calculate historical totals from mutable current food data.
   The diary and snapshots are not implemented yet.
