@@ -20,6 +20,8 @@ services:
     volumes:
       - ${CADDYFILE:-./Caddyfile}:/etc/caddy/Caddyfile:ro
       - ./sites:/etc/caddy/sites:ro
+      # Released APKs, served under /download/ (nutrilog.caddy). Read-only.
+      - ${APK_DIR:-./apk}:/srv/apk:ro
       - caddy_data:/data # certificates and ACME account: keep this volume
       - caddy_config:/config
     networks:

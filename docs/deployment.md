@@ -479,12 +479,24 @@ Owner steps (they contact Expo):
    passwords and alias in the password manager, plus an offline copy. If the key
    is lost, installed apps cannot be updated and must be uninstalled first
    (their local data is lost). Do the export right after the first build.
-5. **Keep every released APK** (for example in the same storage as the
-   backups, or a private folder). Do not rely on the hosted link staying
-   available. Upload the APK somewhere reachable by https and set `APK_URL`
-   (and `MIN_APP_VERSION` when old versions must stop working) in
-   `/etc/nutrilog/nutrilog.env`, then `$APP up -d backend`. `GET /app-info`
-   shows the values at once.
+5. **Keep every released APK and serve it.** The proxy serves the directory
+   `APK_DIR` (set in `/etc/nutrilog/proxy.env`, for example `/srv/nutrilog-apk`,
+   created by root) read-only under `https://<host>/download/`, without a
+   directory listing. Put a random part into each file name, because the name is
+   the only protection and the APK contains the API address:
+   ```sh
+   # on your computer: download the APK from the Expo build page, then
+   name="nutrilog-0.1.0-$(openssl rand -hex 8).apk"
+   scp nutrilog.apk <user>@<server>:/tmp/"$name"
+   # on the server
+   sudo mv /tmp/"$name" /srv/nutrilog-apk/ && sudo chmod 644 /srv/nutrilog-apk/"$name"
+   ```
+   Then set `APK_URL=https://<host>/download/<name>` (and `MIN_APP_VERSION` when
+   old versions must stop working) in `/etc/nutrilog/nutrilog.env` and run
+   `$APP up -d backend`. `GET /app-info` shows the values at once. Keep old files
+   there; that is also the copy of every released APK. The directory is not part
+   of the database backup: copy it to a second place now and then (for example
+   with `rsync` to the Storage Box, in a different directory than the backups).
 6. **OTA update:** `EXPO_PUBLIC_API_URL=https://<your-host> npx eas-cli update
    --channel preview --message "..."`. The variable must be set for this
    command too: `EXPO_PUBLIC_*` values are compiled into the JavaScript bundle on
