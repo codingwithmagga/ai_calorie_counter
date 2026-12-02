@@ -1,7 +1,21 @@
 # NutriLog. The host name comes from proxy.env (NUTRILOG_HOST).
 {$NUTRILOG_HOST} {
 	encode zstd gzip
-	reverse_proxy nutrilog-backend:8000
+
+	# Released APKs (read-only mount, see APK_DIR in proxy.env). No directory
+	# listing; the file names carry a random part, so they are not guessable.
+	handle_path /download/* {
+		root * /srv/apk
+		@apk path *.apk
+		header @apk Content-Type application/vnd.android.package-archive
+		header @apk Content-Disposition attachment
+		file_server
+	}
+
+	handle {
+		reverse_proxy nutrilog-backend:8000
+	}
+
 	header {
 		Strict-Transport-Security "max-age=31536000"
 		X-Content-Type-Options nosniff
