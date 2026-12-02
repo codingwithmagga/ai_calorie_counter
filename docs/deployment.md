@@ -1,11 +1,13 @@
 # Deployment
 
 How NutriLog runs on one rented server and how a release reaches the phones.
-Everything here was prepared and tested **locally** with throwaway containers
-(Caddy with its own test certificate authority, ports above 10000). **It has not
-been run on the real server**: no server, domain, Expo account or phone existed
-when it was written. Treat each step as untested on the target until you have
-done it once, and fix this document when reality differs.
+It was prepared and tested **locally** with throwaway containers (Caddy with
+its own test certificate authority, ports above 10000) and then run once end to
+end on the real server and a real Android phone on **2026-12-02**: server,
+HTTPS, backups to the Storage Box, restore test, EAS build, APK download and
+installation outside the home network, barcode scan, over-the-air update and
+the outdated-version screen. Where a step still says "not verified", it was not
+part of that run. Fix this document when reality differs.
 
 Status labels follow [decisions](./decisions.md): the choices below are
 **Proposed** unless that document says Decided.
@@ -54,7 +56,8 @@ Internet --80/443--> Caddy (project "proxy") --network "proxy"--> backend (proje
 
 ## What only the owner can do
 
-In this order (details in the sections below):
+In this order (details in the sections below). Steps 1 to 6 and the key export of step 7 were done on
+2026-12-02; step 8 was re-checked the same day. Keep your own copy of each released APK (step 7).
 
 1. Register `familie-schoos.de`; choose host names, for example
    `nutrilog.familie-schoos.de`.
@@ -86,7 +89,9 @@ open while you change SSH or firewall settings.
    and `docker-compose-plugin`; Ubuntu's archive has `age` (1.2.1), `rsync` and
    `unattended-upgrades` for `resolute`. The scripts were tested with `age` 1.3.2;
    age 1.2.1 on the server is **unverified** (the options used exist in both
-   versions). Nothing was installed on a real 26.04 system.
+   versions). Checked on 2026-12-02 on the real server (Ubuntu 26.04.1 LTS,
+   Docker 29.10): `age` 1.2.1 encrypts the backups and a restore with the
+   owner's key worked.
 2. **Hetzner Cloud Firewall (outer layer).** Create a firewall and attach it to
    the server. Inbound rules, each for both `0.0.0.0/0` **and** `::/0` (IPv6
    needs its own entries): TCP 22, TCP 80, TCP 443, UDP 443. Everything else is
@@ -320,7 +325,7 @@ Setup:
    backups cannot be read. Copy only the printed public key (`age1...`).
 2. `cp deploy/backup/backup.env.example /etc/nutrilog/backup.env`, chmod 600, set
    `AGE_RECIPIENT`, `BACKUP_DIR` and `BACKUP_TARGET`.
-3. **Target: Hetzner Storage Box (decided by the owner, not ordered yet).**
+3. **Target: Hetzner Storage Box (decided by the owner, in use since 2026-12-02).**
    Checked in Hetzner's public documentation on 2026-12-01: the Storage Box
    offers rsync and SSH on **port 23** (activate "SSH support" in the settings
    first); only `/home` is writable and **relative paths** are recommended (use
@@ -356,7 +361,8 @@ Setup:
    (any object storage; `rclone config` as root) remains possible. Use a
    directory only for these backups. Both forms are tested in
    `test-roundtrip.sh` against local paths (the rclone test needs `rclone`
-   installed; real ssh and the Storage Box were not tested).
+   installed). Upload, selective deletion and a restore were tested on the real
+   Storage Box and server on 2026-12-02.
 4. Install the timer:
    ```sh
    cp deploy/backup/nutrilog-backup.{service,timer} /etc/systemd/system/
@@ -461,7 +467,8 @@ Configuration in the repository (`mobile/`):
 
 The Expo project belongs to the organization `familie-schoos` (`owner` in
 `app.json`, project ID in `extra.eas.projectId`, both created on 2026-12-02);
-steps 1 and 2 below are done, the build was not run yet.
+steps 1 to 3 below were done on 2026-12-02 (first preview build, version 0.1.0,
+version code 1).
 
 Owner steps (they contact Expo):
 
@@ -516,8 +523,8 @@ HTTPS: release and preview builds accept only `https://` API URLs (checked in
 accepted only when running in development mode.
 
 Android's developer verification may require registering the package name and
-signing key before sideloaded updates keep working (2027 rollout, Germany date
-not confirmed); see [decisions](./decisions.md#android-developer-verification-checked-2026-12-01).
+signing key before sideloaded updates keep working (global rollout from
+January 2027, no date for Germany stated); see [decisions](./decisions.md#android-developer-verification-checked-2026-12-01).
 
 ## Testing locally
 
