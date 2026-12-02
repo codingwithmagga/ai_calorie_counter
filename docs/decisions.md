@@ -124,6 +124,11 @@ Confirmed in primary sources:
   Sources: <https://developer.android.com/developer-verification> and
   <https://android-developers.googleblog.com/2026/06/android-developer-verification.html>
   (published 2026-06-18).
+- **Re-checked 2026-12-02:** Google's post of 2026-11-19 (<https://developer.android.com/blog/posts/android-developer-verification-2027>)
+  names **January 2027** as the start of the global rollout, over several
+  months, and the FAQ (entries up to 2026-11-30) still says sideloading remains
+  possible through the advanced flow or ADB. Neither page names a date for
+  Germany or the EU.
 - The FAQ (entry updated 2026-07-15) says that sideloading, or distributing
   through a store that is not on the participating list, is not covered by the
   September 2026 deadline, but recommends completing verification before the
@@ -147,13 +152,12 @@ Confirmed in primary sources:
 
 Not confirmed:
 
-- **The enforcement date for Germany:** not stated in any source found; only
-  "2027". Not confirmed.
-- **The device limit** is inconsistent between Google pages on the day of
-  checking: the limited-distribution guide and the FAQ (entry updated
-  2026-11-30) say **up to 50 devices**; the June 2026 blog post says up to 20.
-  The current guide is the more recent source, but treat 50 as unconfirmed and
-  re-check before relying on it. A family needs far fewer than 20.
+- **The enforcement date for Germany:** not stated in any source found; the
+  global rollout starts in January 2027 and reaches countries over several
+  months. Not confirmed.
+- **The device limit:** the November 2026 post, the limited-distribution guide
+  and the FAQ say **up to 50 devices**; the June 2026 blog post (20) is
+  outdated. A family needs far fewer than 20 either way.
 - Whether sideloaded APKs from EAS will need registration in Germany, and when,
   is therefore not confirmed.
 
