@@ -65,7 +65,8 @@ In this order (details in the sections below):
 4. Order the Hetzner Storage Box (backup target), create the `age` key pair on
    your own computer and install the [backups](#backups). Do one [restore test](#restore).
 5. Create the Expo account and project, run `eas init` and `eas update:configure`
-   ([mobile release](#mobile-release)), put the real API URL into `eas.json`.
+   ([mobile release](#mobile-release)), store the real API URL as the EAS
+   environment variable `EXPO_PUBLIC_API_URL` (not in the repository).
 6. Build the APK, install it on a phone outside the home network, check the
    health screen, scan a barcode, publish a visible JS change and check that it
    arrives, raise `MIN_APP_VERSION` and check the outdated screen.
@@ -337,18 +338,21 @@ Setup:
    4. Enable **automatic snapshots**. A compromised server can delete the files
       it can reach, but not the snapshots (they are managed with the Hetzner
       account, not with the SSH key); this is the protection against that.
-   5. Set `BACKUP_TARGET=rsync:uXXXXX-subN@uXXXXX.your-storagebox.de:nutrilog/`
-      and `RSYNC_SSH` as in `backup.env.example`; first test with
-      `rsync -e "ssh -p 23 -i ..." --list-only uXXXXX-subN@...:nutrilog/`.
+   5. Set `BACKUP_TARGET` and `RSYNC_SSH` as in `backup.env.example`; first test
+      with `rsync -e "ssh -p 23 -i ..." --list-only uXXXXX-subN@uXXXXX.your-storagebox.de:`.
+      **The path depends on the sub-account's home directory:** if you gave the
+      sub-account a home directory (for example `nutrilog`), that directory is its
+      root and the path stays **empty** (`...your-storagebox.de:`); a relative
+      `nutrilog/` then points to a directory that does not exist. Only when the
+      sub-account's home is the main account's root, use `nutrilog/`. The SSH
+      option must be enabled on the **sub-account** itself, and its key is
+      installed with `install-ssh-key` while logged in as the sub-account.
    The Storage Box shares the provider and the account with the server (account
    loss, billing problems), which the provider's server backups do as well; see
-   [decisions](./decisions.md#secrets-and-backups). **Not verified:** that
-   `rsync` with `--include/--exclude` filters plus `--delete`, which the script
-   uses to remove exactly the pruned files, is accepted by the Storage Box's
-   restricted rsync (the documentation shows plain `--delete`; the client sends
-   the filter rules, so it should work). Test it once with a throw-away file
-   before relying on retention; if it fails the backup run exits non-zero
-   (the deletion is retried every run, uploads still work). `rclone:remote:path`
+   [decisions](./decisions.md#secrets-and-backups). **Verified on 2026-12-02** against a real Storage Box: `rsync` over SSH on
+   port 23 with the server's key, upload, and the exact delete command of the
+   script (`--include=<name> --exclude='*' --delete`) removed only the named
+   throw-away file; other backups and `.ssh` stayed. `rclone:remote:path`
    (any object storage; `rclone config` as root) remains possible. Use a
    directory only for these backups. Both forms are tested in
    `test-roundtrip.sh` against local paths (the rclone test needs `rclone`
@@ -445,22 +449,28 @@ Configuration in the repository (`mobile/`):
   camera permission text. `expo-camera` asks for the permission only on the scan
   screen, and the audio permission is removed.
 - `eas.json`: profiles `preview` and `production`, both `distribution: internal`
-  with `buildType: apk`, update channels `preview` and `production`, and
-  `EXPO_PUBLIC_API_URL` per profile. The URLs are placeholders
-  (`*.example.invalid`): replace them with the real https host names before the
-  first build. `appVersionSource` is `local`: the version code lives in
+  with `buildType: apk`, update channels `preview` and `production`, and the
+  EAS environments `preview` and `production`. The API URL is **not** in the
+  repository: it is the EAS environment variable `EXPO_PUBLIC_API_URL` of the
+  project (`npx eas-cli env:create --environment preview --name
+  EXPO_PUBLIC_API_URL --value https://<host> --visibility plaintext`, the same
+  for `production`; list with `env:list`). `appVersionSource` is `local`: the version code lives in
   `app.json`, is reviewed in git and no counter is hidden in the Expo account;
   bump `android.versionCode` by one for every APK you release (Android refuses
   to install an APK whose code is not higher than the installed one).
 
-Owner steps (they contact Expo, so none was run):
+The Expo project belongs to the organization `familie-schoos` (`owner` in
+`app.json`, project ID in `extra.eas.projectId`, both created on 2026-12-02);
+steps 1 and 2 below are done, the build was not run yet.
+
+Owner steps (they contact Expo):
 
 1. Create an Expo account. In `mobile/`: `npx eas-cli login`, `npx eas-cli init`
    (creates the project and writes `extra.eas.projectId` into `app.json`),
    `npx eas-cli update:configure` (writes `updates.url` and, if missing, the
    `runtimeVersion` entry; keep the `fingerprint` policy). Commit the result.
    Without `updates.url` the app contains `expo-updates` but cannot fetch updates.
-2. Edit the URLs in `eas.json`.
+2. Set `EXPO_PUBLIC_API_URL` as an EAS environment variable (see above).
 3. `npx eas-cli build --platform android --profile preview` for a test APK
    (it uses the preview channel), later
    `--profile production`. Download the APK from the build page.

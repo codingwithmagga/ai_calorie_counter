@@ -2,14 +2,20 @@
   "expo": {
     "name": "NutriLog",
     "slug": "nutrilog",
+    "owner": "familie-schoos",
     "scheme": "nutrilog",
     "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "platforms": ["android"],
-    "runtimeVersion": { "policy": "fingerprint" },
-    "updates": { "checkAutomatically": "ON_LOAD" },
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "checkAutomatically": "ON_LOAD",
+      "url": "https://u.expo.dev/9bfb5b8e-08d1-478d-a8e6-1cd1adb66e84"
+    },
     "plugins": [
       "expo-router",
       [
@@ -30,6 +36,11 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false
+    },
+    "extra": {
+      "eas": {
+        "projectId": "9bfb5b8e-08d1-478d-a8e6-1cd1adb66e84"
+      }
     }
   }
 }
