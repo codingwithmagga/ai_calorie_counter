@@ -1,6 +1,6 @@
 # Development
 
-The current monorepo contains a placeholder Expo Router screen, a FastAPI health endpoint, a PostgreSQL Compose service, an empty Alembic environment and a backend test foundation. Authentication, user data and food integrations are not implemented.
+The current monorepo contains an Expo Router start screen (health and version check) and a barcode scanning spike, a FastAPI backend with `/health` and `/app-info`, a PostgreSQL Compose service, an empty Alembic environment and a backend test foundation. Authentication, user data and food integrations are not implemented.
 
 Follow the [README](../README.md) to start the services and run checks. The Compose database is for local development only and persists in a Docker volume. `docker compose down -v` deletes that local data.
 
@@ -27,8 +27,16 @@ uv run pytest
 - `tests/identities.py` has two placeholder identities (`user_a`, `user_b` fixtures); issue #9 replaces them with real users.
 - `tests/fakes/off.py` is a deterministic Open Food Facts fake based on `httpx2.MockTransport` (found, not found as 404 or status 0, 429, 503, timeout, malformed). An autouse fixture fails any test that tries a real HTTP request. The tests use `httpx2`, which Starlette's test client requires.
 
-Generate the OpenAPI snapshot with `uv run python -m app.export_openapi` in `backend`, then run `npm run generate-api` in `mobile`. Commit both outputs; CI checks the snapshot and generated types. For a JavaScript bundle smoke build, run `npx expo export --platform android` in `mobile`; real device builds and distribution require the Expo/EAS tooling and platform configuration.
+Generate the OpenAPI snapshot with `uv run python -m app.export_openapi` in `backend`, then run `npm run generate-api` in `mobile`. Commit both outputs; CI checks the snapshot and generated types. Mobile tests (`npm test` in `mobile`) use jest-expo and Testing Library with a mocked network and a mocked `expo-camera`; they run in CI. For a JavaScript bundle smoke build, run `npx expo export --platform android` in `mobile`; real device builds and distribution require the Expo/EAS tooling and platform configuration.
 
 The scoped `minimatch` overrides in `mobile/package.json` address GHSA-g3hv-75wg-m249 in development tooling. Revisit them when upstream dependencies support a patched version; verify lint, generation and Expo export when changing them.
 
 Use Node 22 (`.nvmrc`; Expo needs at least 22.13). If the local Node is older, run npm in a container with the repository root mounted, so that `../backend/openapi.json` resolves: `docker run --rm -u $(id -u):$(id -g) -e HOME=/tmp -v "$PWD":/work -w /work/mobile node:22 npm ci`. For `npm audit` findings, update only the affected package (for example `npm update cross-spawn`) and check that the lockfile diff is small; do not use `npm audit fix --force`.
+
+## Production settings and deployment files
+
+`app/settings.py` reads `APP_ENV` (`development` by default), `DATABASE_URL`, `MIN_APP_VERSION` (default `0.0.0`) and `APK_URL` (default none). With `APP_ENV=production` the app fails at import time when `DATABASE_URL` is missing, has no password, uses the development password, or when `APK_URL` is not https, and it serves no `/docs`, `/redoc` or `/openapi.json`. `app.main.create_app(settings)` builds the app; `app.export_openapi` always exports the development schema. `GET /app-info` is public and returns `min_app_version` and `apk_url`.
+
+`deploy/` holds the production image, the Compose stack, the Caddy proxy project and the backup scripts; see [deployment](./deployment.md). `deploy/backup/test-roundtrip.sh` needs docker, `age` and `rsync`. For local checks of the stack use a distinct Compose project name (`-p`) so nothing else is touched.
+
+The `overrides` entry for `openapi-typescript` in `mobile/package.json` lets it use TypeScript 6 (its peer range stops at 5). `npm audit` currently reports moderate `minimatch` findings inside jest's development tooling; they cannot be fixed by an override without breaking jest-expo and are not part of the app bundle.

@@ -25,5 +25,7 @@ applyTo: "backend/**"
   regenerate both contract files and run the mobile checks in the
   [README](../../README.md#checks-and-api-contract); test affected endpoints
   and consumers.
+- Settings come from `app/settings.py`; production must refuse unsafe values (test it). Deployment files are in `deploy/` and described in
+  [deployment](../../docs/deployment.md); keep them in sync with the settings.
 - Update relevant documentation and instructions whenever behavior, commands,
   or architecture changes.

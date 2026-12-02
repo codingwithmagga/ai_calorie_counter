@@ -1,0 +1,11 @@
+# Certificates from Let's Encrypt are obtained and renewed automatically for
+# every site address below. Ports 80 and 443 must reach this container, and the
+# host names must point at this server.
+{
+	servers {
+		# Only TCP is published (80/443), so do not advertise HTTP/3.
+		protocols h1 h2
+	}
+}
+
+import /etc/caddy/sites/*.caddy

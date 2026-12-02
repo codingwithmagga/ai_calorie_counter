@@ -1,0 +1,10 @@
+# NutriLog. The host name comes from proxy.env (NUTRILOG_HOST).
+{$NUTRILOG_HOST} {
+	encode zstd gzip
+	reverse_proxy nutrilog-backend:8000
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		-Server
+	}
+}

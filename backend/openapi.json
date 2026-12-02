@@ -22,10 +22,54 @@
           }
         }
       }
+    },
+    "/app-info": {
+      "get": {
+        "summary": "App Info",
+        "description": "Public: lets an installed app learn whether it is too old.",
+        "operationId": "app_info_app_info_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppInfoResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AppInfoResponse": {
+        "properties": {
+          "min_app_version": {
+            "type": "string",
+            "title": "Min App Version"
+          },
+          "apk_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apk Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "min_app_version",
+          "apk_url"
+        ],
+        "title": "AppInfoResponse"
+      },
       "HealthResponse": {
         "properties": {
           "status": {

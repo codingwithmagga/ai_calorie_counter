@@ -1,0 +1,108 @@
+# Production stack: backend + PostgreSQL. Run from the repository root:
+#   docker compose --env-file /etc/nutrilog/nutrilog.env -f deploy/compose.yaml up -d
+# The reverse proxy is a separate Compose project (deploy/proxy).
+name: nutrilog
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  db:
+    image: postgres:17.12
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?set in the env file}
+      POSTGRES_DB: postgres
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?set in the env file}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?set in the env file}
+    # No "ports": the database is reachable only on the private network.
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d nutrilog"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    # Sized for a 1 GB server (Hetzner CPX02): a few connections and small
+    # buffers are plenty for a family. Raise these when the server is enlarged.
+    command:
+      - postgres
+      - -c
+      - shared_buffers=32MB
+      - -c
+      - effective_cache_size=96MB
+      - -c
+      - work_mem=2MB
+      - -c
+      - maintenance_work_mem=16MB
+      - -c
+      - max_connections=15
+    mem_limit: 256m
+    cpus: 0.8
+    pids_limit: 200
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+
+  backend:
+    image: ${BACKEND_IMAGE:?set in the env file}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_ENV: production
+      DATABASE_URL: postgresql+psycopg://nutrilog_app:${DB_APP_PASSWORD}@db:5432/nutrilog
+      MIN_APP_VERSION: ${MIN_APP_VERSION:-0.0.0}
+      APK_URL: ${APK_URL:-}
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:?set in the env file}
+    # No "ports": only the proxy reaches it, over the shared network.
+    networks:
+      internal:
+      proxy:
+        aliases: [nutrilog-backend]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 160m
+    cpus: 0.5
+    pids_limit: 100
+    logging: *logging
+
+  # One-off deployment step, not started by "up":
+  #   docker compose ... run --rm migrate
+  # It connects as the owner role, which the running app never does.
+  migrate:
+    image: ${BACKEND_IMAGE:?set in the env file}
+    profiles: [tools]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://nutrilog_owner:${DB_OWNER_PASSWORD}@db:5432/nutrilog
+    command: ["alembic", "upgrade", "head"]
+    networks: [internal]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 160m
+    cpus: 0.5
+    logging: *logging
+
+networks:
+  internal: # private: backend <-> db, nothing else joins it
+    internal: true
+  proxy:
+    external: true
+    name: ${PROXY_NETWORK:-proxy}
+
+volumes:
+  postgres_data:

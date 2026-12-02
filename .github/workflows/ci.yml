@@ -57,5 +57,7 @@ jobs:
         working-directory: mobile
       - run: npm run lint && npm run format:check
         working-directory: mobile
+      - run: npm test
+        working-directory: mobile
       - run: npx expo export --platform android
         working-directory: mobile

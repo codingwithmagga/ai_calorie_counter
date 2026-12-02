@@ -4,8 +4,8 @@ This records the decisions behind issue #16. It is a planning document: nothing
 here is implemented unless another document says so. Decisions already made in
 the [Phase 1 plan](./PHASE_1_PLAN.md#decisions) (Expo on Android, APK
 distribution, operator-created accounts with database sessions, BLS and Open
-Food Facts, shared custom foods and recipes, Hetzner CX33 with netcup VPS 500 as
-fallback) are not repeated or reopened.
+Food Facts, shared custom foods and recipes, Hetzner CPX02, because larger types were not
+available on 2026-12-01 (to be enlarged later)) are not repeated or reopened.
 
 Status labels used below:
 
@@ -62,8 +62,13 @@ reused.
 account that is deleted disappears from backups after at most about 5 weeks.
 **Decided in principle:** two layers, (1) the hosting provider's automatic
 server backups and (2) a nightly encrypted `pg_dump` copied server to server to
-separate EU storage (for example a Hetzner Storage Box or another provider's
-object storage). **Open until #17:** the exact storage target.
+separate EU storage. **Decided (2026-12-01):** the target is a **Hetzner Storage
+Box** (ordered), reached with rsync over SSH on port 23. It is a
+different product from the server, but the same provider and account (see the
+trade-off below). **Proposed:** a dedicated sub-account with its own SSH key
+and its own directory, and automatic snapshots on the Storage Box (they protect
+the backups if the server is compromised; snapshots consume storage space).
+Details and what was not verified are in [deployment](./deployment.md#backups).
 
 **Proposed: details.**
 
@@ -77,18 +82,23 @@ object storage). **Open until #17:** the exact storage target.
   provider avoids that at the cost of a second account. The provider's server
   backups also contain deleted data until they expire; check that their
   retention is not longer than the 5-week promise.
-- If netcup is used instead of Hetzner, check which backup options it offers
-  before renting.
 - A backup is only real once a restore has been tested; #17 and #15 include a
   restore test.
 
 ## Hosting
 
-Server choice is in the Phase 1 plan. **Open:** domain registration, CX33 availability and
-the backup target (see below).
+Server choice is in the Phase 1 plan. The domain is registered and points to the server.
 
 **Proposed:** TLS certificates are issued automatically by the reverse proxy
 on the server (Let's Encrypt). The domain is needed for this.
+
+## App language
+
+**Decided (2026-12-01):** the app's user-visible language is German, informal
+("du"): all UI texts, accessibility labels, screen titles and the camera
+permission text. There is no i18n library for now. Code, comments and
+documentation stay English. Server messages (the error `message` field) are not
+shown to users yet; revisit when the app displays them.
 
 ## Android distribution
 
@@ -288,12 +298,11 @@ planned library is Zod (the specification already lists it). The dependency is
 
 ## Open for the owner
 
-- **Domain:** `familie-schoos.de` is chosen; the owner checked that it is free.
-  Register it before #17 (HTTPS). Proposed: one subdomain per project.
-- **Hetzner CX33 availability** (shown unavailable on 2026-12-01), and for
-  netcup the contract term, VAT and backup options.
-- **Backup storage target** for the encrypted dumps (same provider or a second
-  one), until #17.
+- **Domain:** `familie-schoos.de` is registered. Proposed: one subdomain per
+  project.
+- **Storage Box:** ordered; create the
+  sub-account and SSH key and enable snapshots as described in
+  [deployment](./deployment.md#backups).
 - **Android verification:** whether to use the limited distribution account
   (proposed), the device limit (20 or 50) and the date for Germany remain not
   confirmed.

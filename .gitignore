@@ -218,3 +218,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Deployment secrets and local settings (templates are *.example)
+*.env

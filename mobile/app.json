@@ -3,15 +3,26 @@
     "name": "NutriLog",
     "slug": "nutrilog",
     "scheme": "nutrilog",
-    "plugins": ["expo-router"],
-    "version": "1.0.0",
+    "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "ios": {
-      "supportsTablet": true
-    },
+    "platforms": ["android"],
+    "runtimeVersion": { "policy": "fingerprint" },
+    "updates": { "checkAutomatically": "ON_LOAD" },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "NutriLog nutzt die Kamera, um Barcodes von Produkten zu scannen.",
+          "recordAudioAndroid": false
+        }
+      ]
+    ],
     "android": {
+      "package": "de.familieschoos.nutrilog",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -19,9 +30,6 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false
-    },
-    "web": {
-      "favicon": "./assets/favicon.png"
     }
   }
 }

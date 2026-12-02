@@ -1,0 +1,11 @@
+[Unit]
+Description=NutriLog encrypted database backup
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/nutrilog/deploy/backup/backup.sh
+# Hardening
+PrivateTmp=true
+NoNewPrivileges=true
