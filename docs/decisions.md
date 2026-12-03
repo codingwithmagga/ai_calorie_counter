@@ -161,9 +161,20 @@ Not confirmed:
 - Whether sideloaded APKs from EAS will need registration in Germany, and when,
   is therefore not confirmed.
 
-**Proposed plan:** register the package name with a limited distribution account
-(hobbyist, no ID) before the 2027 rollout, and keep the advanced flow and ADB as
-fallbacks. Re-check the sources above at the start of #17 and in #15.
+**Done on 2026-12-03:** the package name `de.familieschoos.nutrilog` was
+registered in the Android Developer Console with a **limited distribution
+account** (hobbyist, no ID, no fee). The Packages page shows the status
+**Registered**, bound to the SHA-256 fingerprint of the EAS signing key
+(`8B:26:E9:0E:8A:0B:BC:A6:7D:78:FB:03:A8:9F:0F:51:6E:69:BE:81:28:CC:66:BF:0C:B5:FB:94:AF:C9:C3:21`;
+a certificate fingerprint is public). No ownership proof was asked for (Google
+describes one only for existing package names), and no confirmation email
+arrived besides the address check. **Still open:** how devices are authorized
+for the limited distribution (QR code or link handshake): Google's pages do not
+describe the steps and the console showed no such screen yet. Re-check when
+Google names a date for Germany; the advanced flow and ADB remain the fallbacks.
+The signing key is now tied to the registration: if it is lost, the package
+name cannot be moved to a new key by simply re-registering (not confirmed in
+Google's pages), so keep the exported keystore safe.
 
 ## Nutrition
 
