@@ -524,7 +524,9 @@ accepted only when running in development mode.
 
 Android's developer verification may require registering the package name and
 signing key before sideloaded updates keep working (global rollout from
-January 2027, no date for Germany stated); see [decisions](./decisions.md#android-developer-verification-checked-2026-12-01).
+January 2027, no date for Germany stated). The package name is registered with a
+limited distribution account since 2026-12-03; device authorization is still
+open; see [decisions](./decisions.md#android-developer-verification-checked-2026-12-01).
 
 ## Testing locally
 
