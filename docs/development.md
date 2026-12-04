@@ -6,7 +6,7 @@ Follow the [README](../README.md) to start the services and run checks. The Comp
 
 Backend dependencies are declared in `backend/pyproject.toml` and locked in `backend/uv.lock`; install with `uv sync` and run tools with `uv run`. Change a dependency with `uv add` or `uv remove` (or edit `pyproject.toml` and run `uv lock`) and commit the lockfile; CI uses `uv sync --locked` and fails when the lockfile is out of date. Type checking is `uv run mypy` (strict, for `app`, `tests` and `migrations/env.py`).
 
-Run migrations from `backend` with `DATABASE_URL` set. Define future SQLAlchemy models using `app.database.Base`, import those models in `migrations/env.py` before autogenerating a revision, then review the generated migration before applying it. There are currently no application tables or migrations.
+Run migrations from `backend` with `DATABASE_URL` set. Define future SQLAlchemy models using `app.database.Base`, import those models in `migrations/env.py` before autogenerating a revision, then review the generated migration before applying it. Application tables so far: `users`, `sessions`, `login_failures`.
 
 ## Backend tests
 
@@ -22,9 +22,9 @@ uv run pytest
 
 - The database name must end in `_test`; otherwise the tests refuse to run, because a run drops and recreates the `public` schema.
 - Tests that need the database **fail** with a clear message when `TEST_DATABASE_URL` is missing. They are never skipped, so CI cannot pass without them. Tests that need no database still run.
-- The schema is migrated from empty with Alembic once per test session. Each test runs in a transaction that is rolled back (using savepoints, so the code under test may commit). The `db_session` fixture provides the session; `db_client` is a client for the real app with the `get_db` dependency overridden. There are no application tables yet, so isolation is proven with a table in a scratch schema.
+- The schema is migrated from empty with Alembic once per test session. Each test runs in a transaction that is rolled back (using savepoints, so the code under test may commit). The `db_session` fixture provides the session; `db_client` is a client for the real app with the `get_db` dependency overridden. 
 - `tests/test_migrations.py` runs `alembic check` semantics (models against migrated schema) and shows with throwaway metadata that drift is detected. Create a migration whenever a model changes.
-- `tests/identities.py` has two placeholder identities (`user_a`, `user_b` fixtures); issue #9 replaces them with real users.
+- `tests/identities.py` and the `user_a` / `user_b` fixtures create two real users with a valid session each (`headers` carries the bearer token). Password hashing is made cheap in tests; `clock` moves time forward for expiry and rate-limit tests.
 - `tests/fakes/off.py` is a deterministic Open Food Facts fake based on `httpx2.MockTransport` (found, not found as 404 or status 0, 429, 503, timeout, malformed). An autouse fixture fails any test that tries a real HTTP request. The tests use `httpx2`, which Starlette's test client requires.
 
 Generate the OpenAPI snapshot with `uv run python -m app.export_openapi` in `backend`, then run `npm run generate-api` in `mobile`. Commit both outputs; CI checks the snapshot and generated types. Mobile tests (`npm test` in `mobile`) use jest-expo and Testing Library with a mocked network and a mocked `expo-camera`; they run in CI. For a JavaScript bundle smoke build, run `npx expo export --platform android` in `mobile`; real device builds and distribution require the Expo/EAS tooling and platform configuration.

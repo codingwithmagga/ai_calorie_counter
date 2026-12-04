@@ -1,6 +1,8 @@
 from fastapi import FastAPI
 from pydantic import BaseModel
 
+from app.errors import install_error_handlers
+from app.routes_auth import router as auth_router
 from app.settings import Settings, load_settings
 
 
@@ -22,6 +24,9 @@ def create_app(settings: Settings) -> FastAPI:
         redoc_url="/redoc" if settings.docs_enabled else None,
         openapi_url="/openapi.json" if settings.docs_enabled else None,
     )
+
+    install_error_handlers(app)
+    app.include_router(auth_router)
 
     @app.get("/health", response_model=HealthResponse)
     def health() -> HealthResponse:

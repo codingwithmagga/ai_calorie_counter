@@ -41,6 +41,8 @@ def test_drift_check_is_clean_for_the_real_models(db_engine: Engine) -> None:
 
 def test_drift_check_catches_a_model_without_migration(db_engine: Engine) -> None:
     throwaway = MetaData()
+    for table in Base.metadata.tables.values():
+        table.to_metadata(throwaway)
     Table("throwaway_unmigrated", throwaway, Column("id", Integer, primary_key=True))
     changes = drift(db_engine, throwaway)
     assert [c[0] for c in changes] == ["add_table"]
