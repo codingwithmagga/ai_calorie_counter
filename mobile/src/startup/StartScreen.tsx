@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { ActivityIndicator, Linking, StyleSheet, Text } from "react-native";
 import type { AppMeta } from "../appMeta";
 import { safeHttpsUrl } from "../config";
@@ -11,9 +12,17 @@ type Props = {
   onScan: () => void;
   /** Injected in tests; only ever called with an https URL. */
   openUrl?: (url: string) => void;
+  /** Shown instead of the default content once the checks pass. */
+  children?: ReactNode;
 };
 
-export function StartScreen({ apiUrl, meta, onScan, openUrl }: Props) {
+export function StartScreen({
+  apiUrl,
+  meta,
+  onScan,
+  openUrl,
+  children,
+}: Props) {
   const { view, retry } = useStartupCheck(apiUrl, meta.version);
 
   return (
@@ -25,7 +34,9 @@ export function StartScreen({ apiUrl, meta, onScan, openUrl }: Props) {
         </>
       )}
 
-      {view.kind === "ok" && (
+      {view.kind === "ok" && children !== undefined && children}
+
+      {view.kind === "ok" && children === undefined && (
         <>
           <Title>NutriLog</Title>
           <Body>Server erreichbar. Die App ist aktuell.</Body>
