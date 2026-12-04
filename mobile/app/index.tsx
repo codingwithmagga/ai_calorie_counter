@@ -1,13 +1,8 @@
 import { useRouter } from "expo-router";
-import { getAppMeta } from "../src/appMeta";
-import { resolveApiUrl } from "../src/config";
+import { AuthGate } from "../src/auth/AuthGate";
+import { api, meta } from "../src/env";
 import { StartScreen } from "../src/startup/StartScreen";
-import { Body, Screen, Title } from "../src/ui";
-
-// Expo inlines EXPO_PUBLIC_* values at bundle time, so this must be a literal
-// property access. Release builds accept https only.
-const api = resolveApiUrl(process.env.EXPO_PUBLIC_API_URL, __DEV__);
-const meta = getAppMeta();
+import { Body, Button, Screen, Title } from "../src/ui";
 
 export default function Home() {
   const router = useRouter();
@@ -24,6 +19,20 @@ export default function Home() {
       apiUrl={api.url}
       meta={meta}
       onScan={() => router.push("/scan")}
-    />
+    >
+      <AuthGate>
+        {(name) => (
+          <>
+            <Title>NutriLog</Title>
+            <Body>Angemeldet als {name}</Body>
+            <Button
+              label="Barcode scannen"
+              onPress={() => router.push("/scan")}
+            />
+            <Button label="Konto" onPress={() => router.push("/account")} />
+          </>
+        )}
+      </AuthGate>
+    </StartScreen>
   );
 }
