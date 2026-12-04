@@ -1,20 +1,23 @@
 import os
 from collections.abc import Iterator, Mapping
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import httpx2
 import pytest
 from alembic import command
 from alembic.config import Config
+from argon2 import PasswordHasher
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
+from app import accounts, security
 from app.database import get_db
 from app.main import app
 from tests.fakes.off import FakeOff
-from tests.identities import ALICE, BOB, FakeIdentity
+from tests.identities import PASSWORD_A, PASSWORD_B, TestUser
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 
@@ -100,14 +103,22 @@ def db_client(db_session: Session) -> Iterator[TestClient]:
         app.dependency_overrides.pop(get_db, None)
 
 
-@pytest.fixture
-def user_a() -> FakeIdentity:
-    return ALICE
+def _make_user(db: Session, name: str, password: str) -> TestUser:
+    user = accounts.create_user(db, name, password)
+    token, _ = accounts.start_session(db, user)
+    return TestUser(
+        id=user.id, login_name=user.login_name, password=password, token=token
+    )
 
 
 @pytest.fixture
-def user_b() -> FakeIdentity:
-    return BOB
+def user_a(db_session: Session) -> TestUser:
+    return _make_user(db_session, "alice", PASSWORD_A)
+
+
+@pytest.fixture
+def user_b(db_session: Session) -> TestUser:
+    return _make_user(db_session, "bob", PASSWORD_B)
 
 
 @pytest.fixture
@@ -125,3 +136,27 @@ def no_real_network(monkeypatch: pytest.MonkeyPatch) -> None:
         )
 
     monkeypatch.setattr(httpx2.HTTPTransport, "handle_request", refuse)
+
+
+@pytest.fixture(autouse=True)
+def cheap_password_hashing(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep the Argon2 format but make it fast, so tests that sign in often stay quick."""
+    cheap = PasswordHasher(time_cost=1, memory_cost=8, parallelism=1)
+    monkeypatch.setattr(security, "_hasher", cheap)
+    monkeypatch.setattr(security, "_DUMMY_HASH", cheap.hash("dummy"))
+
+
+class Clock:
+    def __init__(self) -> None:
+        self.current = datetime.now(UTC)
+
+    def advance(self, **kwargs: float) -> None:
+        self.current += timedelta(**kwargs)
+
+
+@pytest.fixture
+def clock(monkeypatch: pytest.MonkeyPatch) -> Clock:
+    """A clock the test can move. Request it before the user fixtures."""
+    fake = Clock()
+    monkeypatch.setattr(security, "now", lambda: fake.current)
+    return fake

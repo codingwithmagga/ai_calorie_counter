@@ -252,8 +252,27 @@ Order for a release with a migration: build the new image, take a
 new backend. Write migrations so that the **previous** application version still
 works on the new schema (add columns and tables first, remove old ones in a
 later release). That is what makes a rollback possible without touching data.
-There are no application tables yet, so today the step only prepares
-`alembic_version`.
+
+
+## Accounts
+
+There is no registration. The operator manages accounts on the server; the
+password is always prompted (hidden), never a command argument:
+
+```sh
+$APP exec -it backend python -m app.cli create-user NAME
+$APP exec -it backend python -m app.cli reset-password NAME   # ends all sessions
+$APP exec -it backend python -m app.cli delete-user NAME      # asks to type the name
+```
+
+Use `-it` so the prompts work. Login names are normalized (lower case); the
+password needs at least 12 characters. A user can delete their own account in
+the app (password required).
+
+**Deleted accounts and backups:** deletion removes the data from the live
+database at once, but it stays in existing backups until they are pruned (about
+5 weeks, see [Backups](#backups)). Restoring an older backup brings a deleted
+account back; delete it again afterwards.
 
 ## Update
 

@@ -1,19 +1,24 @@
-"""Placeholder test identities.
+"""Real test users with sessions, replacing the placeholder identities.
 
-There is no authentication yet. Issue #9 (accounts and sessions) replaces these
-with real users and sessions; until then they only let tests express "two
-different users" without any external service.
+Two users let a test express "another user must not see this".
 """
 
 import uuid
 from dataclasses import dataclass
 
+PASSWORD_A = "correct horse battery"
+PASSWORD_B = "another long passphrase"
+
 
 @dataclass(frozen=True)
-class FakeIdentity:
+class TestUser:
+    __test__ = False  # not a test class for pytest
+
     id: uuid.UUID
     login_name: str
+    password: str
+    token: str
 
-
-ALICE = FakeIdentity(uuid.UUID("00000000-0000-4000-8000-00000000000a"), "alice")
-BOB = FakeIdentity(uuid.UUID("00000000-0000-4000-8000-00000000000b"), "bob")
+    @property
+    def headers(self) -> dict[str, str]:
+        return {"Authorization": f"Bearer {self.token}"}
