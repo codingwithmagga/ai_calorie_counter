@@ -442,6 +442,18 @@ $APP exec -T db psql -U postgres -c "DROP DATABASE nutrilog_restoretest"
 ```
 
 Copy the key to the server only for this call and delete it afterwards.
+
+**Verified with real data on 2026-12-04** (after issue #9): a backup with one
+user and one session was restored into a scratch database; row counts, a hash
+over the password hashes, the Alembic revision (`c8d5b861dea7`), the indexes
+and the cascade foreign key matched production. The key was copied to the
+server only for the run and shredded afterwards; the scratch database was
+dropped. When scripting these steps over `ssh ... bash -s`, give every command
+that calls `docker` or `backup.sh` `</dev/null`, otherwise it swallows the rest
+of the script from stdin.
+
+Repeat this test whenever a step adds user-owned tables; it is part of the
+acceptance of #13 (diary data) as well.
 Disaster recovery on a new server: do the checklist, `$APP up -d db` (creates the
 empty `nutrilog` database), fetch a file from the target, run `restore.sh` with
 the target database `nutrilog`, then `$APP up -d backend` and the proxy. Check
