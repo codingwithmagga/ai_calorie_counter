@@ -6,7 +6,7 @@ Follow the [README](../README.md) to start the services and run checks. The Comp
 
 Backend dependencies are declared in `backend/pyproject.toml` and locked in `backend/uv.lock`; install with `uv sync` and run tools with `uv run`. Change a dependency with `uv add` or `uv remove` (or edit `pyproject.toml` and run `uv lock`) and commit the lockfile; CI uses `uv sync --locked` and fails when the lockfile is out of date. Type checking is `uv run mypy` (strict, for `app`, `tests` and `migrations/env.py`).
 
-Run migrations from `backend` with `DATABASE_URL` set. Define future SQLAlchemy models using `app.database.Base`, import those models in `migrations/env.py` before autogenerating a revision, then review the generated migration before applying it. Application tables so far: `users`, `sessions`, `login_failures`.
+Run migrations from `backend` with `DATABASE_URL` set. Define future SQLAlchemy models using `app.database.Base`, import those models in `migrations/env.py` before autogenerating a revision, then review the generated migration before applying it. Application tables so far: `users`, `sessions`, `login_failures`, `foods`, `food_servings`. The `foods` migration creates the `pg_trgm` extension (a trusted extension, so the database owner may create it).
 
 ## Backend tests
 
@@ -25,6 +25,7 @@ uv run pytest
 - The schema is migrated from empty with Alembic once per test session. Each test runs in a transaction that is rolled back (using savepoints, so the code under test may commit). The `db_session` fixture provides the session; `db_client` is a client for the real app with the `get_db` dependency overridden. 
 - `tests/test_migrations.py` runs `alembic check` semantics (models against migrated schema) and shows with throwaway metadata that drift is detected. Create a migration whenever a model changes.
 - `tests/identities.py` and the `user_a` / `user_b` fixtures create two real users with a valid session each (`headers` carries the bearer token). Password hashing is made cheap in tests; `clock` moves time forward for expiry and rate-limit tests.
+- BLS tests never use the real dataset: `tests/bls_fixture.py` builds a small BLS-shaped ZIP (same workbook layout, doubles stored as text, the `-`, `TR` and `<LOD` markers) in memory. To try the real import locally, download the ZIP from <https://www.blsdb.de/download> and run `uv run python -m app.import_bls PATH_TO_ZIP` with `DATABASE_URL` set (about 20 seconds, about 130 MB memory).
 - `tests/fakes/off.py` is a deterministic Open Food Facts fake based on `httpx2.MockTransport` (found, not found as 404 or status 0, 429, 503, timeout, malformed). An autouse fixture fails any test that tries a real HTTP request. The tests use `httpx2`, which Starlette's test client requires.
 
 Generate the OpenAPI snapshot with `uv run python -m app.export_openapi` in `backend`, then run `npm run generate-api` in `mobile`. Commit both outputs; CI checks the snapshot and generated types. Mobile tests (`npm test` in `mobile`) use jest-expo and Testing Library with a mocked network and a mocked `expo-camera`; they run in CI. For a JavaScript bundle smoke build, run `npx expo export --platform android` in `mobile`; real device builds and distribution require the Expo/EAS tooling and platform configuration.

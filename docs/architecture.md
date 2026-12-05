@@ -12,7 +12,8 @@ Expo Router app                    API client + Zod validation
   app/index.tsx (start screen) ----> GET /health, GET /app-info
   app/scan.tsx (expo-camera spike)         |
                                            v
-                                   FastAPI (/health, /app-info)
+                                   FastAPI (/health, /app-info, /auth/*,
+                                            /foods/search, /data-sources)
 
 OpenAPI: FastAPI -> backend/openapi.json -> mobile/src/api/schema.d.ts
 Local migrations: Alembic + DATABASE_URL -> PostgreSQL (Compose)
@@ -28,18 +29,26 @@ Local migrations: Alembic + DATABASE_URL -> PostgreSQL (Compose)
   permission asked on that screen only). `expo-updates` is installed with the
   `fingerprint` runtime version policy; the update URL needs an Expo project and
   is not configured yet (see [deployment](./deployment.md#mobile-release)).
-- **Backend:** `app/main.py` builds the FastAPI application from `app/settings.py`
-  and has two public endpoints with Pydantic response models: `GET /health` and
-  `GET /app-info` (minimum app version and APK URL from settings). API documentation is
+- **Backend:** `app/main.py` builds the FastAPI application from `app/settings.py`.
+  Public endpoints: `GET /health`, `GET /app-info` (minimum app version and APK
+  URL from settings) and `GET /data-sources` (attribution texts for imported
+  food data). Sign-in, sessions and account deletion are under `/auth` and
+  `/account` (#9). `GET /foods/search` (signed in) searches the `foods` table
+  locally (`app/foods.py`, PostgreSQL `pg_trgm`; no external calls), with
+  umlauts folded (`app/search_text.py`), typo tolerance and offset pagination.
+  `python -m app.import_bls` imports BLS 4.0 (`app/bls_import.py`, see
+  [deployment](./deployment.md#food-data-bls)). API documentation is
   served in development only; with `APP_ENV=production` unsafe settings stop the
   start-up.
 - **Persistence:** Compose provides a local PostgreSQL service, bound to
   `127.0.0.1`, with a named volume and development-only credentials. Alembic
   requires `DATABASE_URL` and uses `app.database.Base` metadata.
   `app.database.get_db` is a session dependency whose engine is created on first
-  use, so importing the app needs no database. There are no application models
-  or migration revisions; the health endpoint does not connect to or check the
-  database.
+  use, so importing the app needs no database. Tables: `users`, `sessions`,
+  `login_failures`, `foods` (source `bls`/`off`/`custom`, unique per source and
+  external ID, nutrients per 100 g or 100 ml, NULL when unknown, provenance as
+  JSON) and `food_servings`. The health endpoint does not connect to or check
+  the database.
 - **Contract and checks:** `app.export_openapi` exports the FastAPI schema;
   `openapi-typescript` generates mobile types from the snapshot. Backend tests
   cover the health response and snapshot consistency, and the test foundation (migrated PostgreSQL, per-test isolation, migration drift check, fake Open Food Facts, strict type checking) described in the development notes. CI also checks generated
@@ -48,8 +57,10 @@ Local migrations: Alembic + DATABASE_URL -> PostgreSQL (Compose)
 ## Current trust boundaries
 
 The mobile app and any API caller are outside the backend trust boundary.
-The health and app-info endpoints are public and return only a fixed status and the configured version information; there is no
-authentication, authorization, user data or server-side user isolation yet.
+The health, app-info and data-sources endpoints are public and return only a
+fixed status, the configured version information and fixed attribution texts.
+Food search requires a valid session. Food data is shared by all signed-in
+users; there is no private user data besides the account itself yet.
 The generated types do not authenticate callers or validate network data.
 Local HTTP and the root `compose.yaml` credentials are for development only.
 `deploy/` contains a production configuration (HTTPS through Caddy, separate
@@ -83,7 +94,8 @@ Mobile app -> HTTPS/JSON -> FastAPI -> PostgreSQL
 - Minimize health-adjacent data collection and logging. Plan HTTPS, appropriate
   encryption at rest, account deletion and export; do not commit secrets or
   real user data. Respect Open Food Facts and BLS attribution and licensing;
-  re-check the BLS licence when importing it.
+  re-check the BLS licence when importing a new release (BLS 4.0 was checked on
+  2026-12-05: CC BY 4.0, Max Rubner-Institut).
 - Diary, local food search, shared foods and recipes, barcode scanning, profile
   and goals are planned for the MVP. Local SQLite caching and offline
   synchronization, statistics, AI recognition and wearables are later plans,

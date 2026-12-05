@@ -2,11 +2,25 @@
 
 import uuid
 from datetime import datetime
+from decimal import Decimal
+from typing import Any
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, Index, String, func
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Numeric,
+    String,
+    UniqueConstraint,
+    func,
+)
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 
 from app.database import Base
+from app.search_text import search_key
 
 
 class User(Base):
@@ -57,3 +71,82 @@ class LoginFailure(Base):
     login_name: Mapped[str] = mapped_column(String(64))
     client_ip: Mapped[str] = mapped_column(String(64))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+FOOD_SOURCES = ("bls", "off", "custom")
+
+
+class Food(Base):
+    """A food with nutrients per 100 of its basis unit (g or ml).
+
+    Unknown nutrients are NULL, never zero. Imported foods are unique per
+    source and external ID, so a re-import updates rows in place and keeps
+    their primary keys.
+    """
+
+    __tablename__ = "foods"
+    __table_args__ = (
+        UniqueConstraint("source", "external_id", name="uq_foods_source_external_id"),
+        CheckConstraint("source IN ('bls', 'off', 'custom')", name="ck_foods_source"),
+        CheckConstraint("basis_unit IN ('g', 'ml')", name="ck_foods_basis_unit"),
+        Index(
+            "ix_foods_search_name_trgm",
+            "search_name",
+            postgresql_using="gin",
+            postgresql_ops={"search_name": "gin_trgm_ops"},
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    source: Mapped[str] = mapped_column(String(16))
+    # The ID in the source dataset (BLS code, barcode); NULL for custom foods.
+    external_id: Mapped[str | None] = mapped_column(String(64))
+    name: Mapped[str] = mapped_column(String(255))
+    # Derived from name (see app.search_text); set automatically.
+    search_name: Mapped[str] = mapped_column(String(512))
+    basis_unit: Mapped[str] = mapped_column(String(2))
+    kcal: Mapped[Decimal | None] = mapped_column(Numeric)
+    protein: Mapped[Decimal | None] = mapped_column(Numeric)
+    fat: Mapped[Decimal | None] = mapped_column(Numeric)
+    carbohydrate: Mapped[Decimal | None] = mapped_column(Numeric)
+    fibre: Mapped[Decimal | None] = mapped_column(Numeric)
+    sugar: Mapped[Decimal | None] = mapped_column(Numeric)
+    saturated_fat: Mapped[Decimal | None] = mapped_column(Numeric)
+    salt: Mapped[Decimal | None] = mapped_column(Numeric)
+    # Where the values come from: dataset version and, per nutrient, the
+    # source's origin label and markers such as trace values.
+    provenance: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    servings: Mapped[list["FoodServing"]] = relationship(
+        back_populates="food", cascade="all, delete-orphan", passive_deletes=True
+    )
+
+    @validates("name")
+    def _set_search_name(self, _key: str, name: str) -> str:
+        self.search_name = search_key(name)
+        return name
+
+
+class FoodServing(Base):
+    """A named amount of a food, for example "Scheibe" = 25 g."""
+
+    __tablename__ = "food_servings"
+    __table_args__ = (
+        CheckConstraint("amount > 0", name="ck_food_servings_amount_positive"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    food_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("foods.id", ondelete="CASCADE"), index=True
+    )
+    label: Mapped[str] = mapped_column(String(100))
+    # In the food's basis unit (g or ml).
+    amount: Mapped[Decimal] = mapped_column(Numeric)
+
+    food: Mapped[Food] = relationship(back_populates="servings")
