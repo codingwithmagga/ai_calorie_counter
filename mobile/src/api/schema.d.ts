@@ -78,6 +78,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/foods/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search
+         * @description Search foods by name. Nutrients are per 100 of the basis unit.
+         */
+        get: operations["search_foods_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/data-sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Data Sources
+         * @description Public: attribution texts for imported food data.
+         */
+        get: operations["data_sources_data_sources_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -126,6 +166,23 @@ export interface components {
             /** Apk Url */
             apk_url: string | null;
         };
+        /** DataSource */
+        DataSource: {
+            /** Source */
+            source: string;
+            /** Title */
+            title: string;
+            /** Attribution */
+            attribution: string;
+            /** Changes */
+            changes: string;
+            /** Licence */
+            licence: string;
+            /** Licence Url */
+            licence_url: string;
+            /** Url */
+            url: string;
+        };
         /** DeleteAccountRequest */
         DeleteAccountRequest: {
             /** Password */
@@ -150,6 +207,49 @@ export interface components {
         /** ErrorResponse */
         ErrorResponse: {
             error: components["schemas"]["ErrorBody"];
+        };
+        /** FoodOut */
+        FoodOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "bls" | "off" | "custom";
+            /** Name */
+            name: string;
+            /**
+             * Basis Unit
+             * @enum {string}
+             */
+            basis_unit: "g" | "ml";
+            /** Kcal */
+            kcal: number | null;
+            /** Protein */
+            protein: number | null;
+            /** Fat */
+            fat: number | null;
+            /** Carbohydrate */
+            carbohydrate: number | null;
+            /** Fibre */
+            fibre: number | null;
+            /** Sugar */
+            sugar: number | null;
+            /** Saturated Fat */
+            saturated_fat: number | null;
+            /** Salt */
+            salt: number | null;
+        };
+        /** FoodSearchResponse */
+        FoodSearchResponse: {
+            /** Items */
+            items: components["schemas"]["FoodOut"][];
+            /** Next Offset */
+            next_offset: number | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -363,6 +463,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    search_foods_search_get: {
+        parameters: {
+            query: {
+                q: string;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FoodSearchResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    data_sources_data_sources_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataSource"][];
                 };
             };
         };

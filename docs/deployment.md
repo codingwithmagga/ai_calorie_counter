@@ -274,6 +274,33 @@ database at once, but it stays in existing backups until they are pruned (about
 5 weeks, see [Backups](#backups)). Restoring an older backup brings a deleted
 account back; delete it again afterwards.
 
+## Food data (BLS)
+
+Basic foods come from the Bundeslebensmittelschlüssel (BLS) 4.0 of the Max
+Rubner-Institut (CC BY 4.0). The dataset is not in the repository; import it
+once after the first deployment and again only for a new BLS release:
+
+1. Download `BLS_4_0_2025_DE.zip` (about 14 MB) from
+   <https://www.blsdb.de/download> and copy it to the server, for example to
+   `/opt/nutrilog/data/`. Expected SHA-256:
+   `12b7a6ba62807ec9b301eb276f897dc85f99b2292311618dec3749a12d984c91`.
+2. Take a [backup](#backups) if the database already holds data, then run the
+   import as a one-off container with the file mounted read-only. It uses the
+   app role (it only inserts and updates rows):
+
+   ```sh
+   $APP run --rm --no-deps -v /opt/nutrilog/data/BLS_4_0_2025_DE.zip:/data/bls.zip:ro \
+       backend python -m app.import_bls /data/bls.zip
+   ```
+
+The import takes about 20 seconds and about 130 MB of memory. It checks every
+row first and writes nothing if any row is malformed; running it again changes
+nothing ("0 new, 0 updated"). A file with another checksum is refused: check
+its format and licence, then update `BLS_4_0_SHA256` in `app/bls_import.py`.
+The app shows the attribution from `GET /data-sources`.
+
+Check: `GET /foods/search?q=Apfel` (signed in) returns "Apfel roh" first.
+
 ## Update
 
 ```sh

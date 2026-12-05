@@ -197,6 +197,22 @@ may add a serving to any food. Everything else in this section is **Proposed**.
   then covers only the known values (0 if none are known), and the app shows it
   as incomplete. *Proposed:* an empty day is complete with total 0.
 
+### Imported data (BLS)
+
+**Decided (2026-12-05)**, implemented in #18:
+
+- BLS 4.0 gives values per 100 g, so every BLS food has the basis unit g, also
+  drinks.
+- `-` (no data) is stored as unknown (NULL). Trace values (`TR`) and values
+  below the limit of detection or quantification (`<LOD`, `<LOQ`) are stored
+  as 0; the marker is kept in the food's provenance. An empty cell counts as
+  `-`.
+- The dataset is **not committed**. The operator downloads the ZIP and runs the
+  import command; the importer only accepts the file whose SHA-256 it pins, so
+  a new BLS release is reviewed (format and licence) before it is imported.
+- Foods are matched by BLS code on re-import and updated in place; foods
+  missing from a new file are reported and kept.
+
 ### Plausibility checks
 
 Applied when a food is created or edited, to custom foods and imported data

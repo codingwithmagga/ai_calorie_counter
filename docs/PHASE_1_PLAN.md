@@ -118,7 +118,7 @@ Source datasets remain distinguishable by `source`, with attribution each.
 | Android developer verification | Reported to expand worldwide from January 2027; may affect installing APKs from outside the store. Current rules and the hobbyist account are recorded in [decisions](./decisions.md#android-developer-verification-checked-2026-12-01). | #16, #15 |
 | Self-managed host | Updates, firewall, backups and restore are our job. Back up to separate storage off the server (see [decisions](./decisions.md#secrets-and-backups)) and test a restore. | #17, #15 |
 | OFF share-alike | Effect of ODbL on mixed data and corrected copies is unresolved. Keep sources separate and check terms before use. | #11 |
-| BLS format and licence record | ZIP content and DOI record not yet checked. Inspect before designing the importer. | #18 |
+| BLS format and licence record | Checked on 2026-12-05: one XLSX sheet, values per 100 g, CC BY 4.0 on the download page and in the DOI record. A new release needs a new review (the importer pins the file's SHA-256). | #18 |
 | Raw versus cooked weight | Wrong totals for rice, pasta and similar. Keep variants visible; use cooked weight in recipes. | #18, #19 |
 | Native changes | Need a manually installed APK. Batch them and use the version check. | #17 |
 | Lost signing key | Existing installs can no longer be updated. Back up the key. | #17 |
