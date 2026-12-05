@@ -221,3 +221,6 @@ __marimo__/
 
 # Deployment secrets and local settings (templates are *.example)
 *.env
+
+# Downloaded datasets on the server, e.g. the BLS ZIP (see docs/deployment.md)
+/data/
