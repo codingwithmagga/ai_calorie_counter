@@ -281,6 +281,33 @@ date as given.
   Past dates are accepted without limit (*proposed*; only a valid calendar date
   is required).
 
+## Diary API
+
+**Proposed (2026-12-05), implemented in #13.** Chosen while building the
+backend; the owner has not confirmed it.
+
+- Meals are `breakfast`, `lunch`, `dinner` and `snack`, always listed in that
+  order.
+- A portion is either `{"kind": "amount", "amount", "unit"}` with the food's
+  basis unit (another unit is a `validation_error` on `portion.unit`; g and ml
+  are never converted), or `{"kind": "serving", "serving_id", "count"}`. The
+  entry stores the eaten amount in the basis unit and, for a serving, its
+  label, amount and count. Limits: amount above 0 up to 10000, count above 0
+  up to 100, both with at most 2 decimals.
+- The entry copies name, source, basis unit and the eight nutrients per 100.
+  A new portion is calculated from that copy. Choosing a food in `PATCH` (also
+  the same one) takes a new copy and needs a portion. When the food is removed
+  the entry keeps its copy and its `food_id` becomes null.
+- Amounts, entry nutrients and totals are sent unrounded; the app rounds for
+  display (kcal whole, macros 1 decimal, half-up).
+- **Retries:** the client may choose the entry ID (`id` in `POST`). Repeating
+  the request with the same ID returns the existing entry with status 200
+  instead of creating a duplicate. An ID used by another user's entry is a
+  `conflict` (409).
+- An unknown `food_id` or `serving_id` in a request body is a
+  `validation_error` on that field; an entry ID in the path that is missing or
+  belongs to another user is `not_found`.
+
 ## Goals
 
 **Decided (2026-12-01).** Manual daily calorie targets between 800 and 6000 kcal

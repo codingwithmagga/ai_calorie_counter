@@ -118,6 +118,95 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/diary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Day
+         * @description The signed-in user's entries and totals for one day.
+         */
+        get: operations["get_day_diary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/diary/totals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Totals
+         * @description Meal and day totals for one day. An empty day is complete with 0.
+         */
+        get: operations["get_totals_diary_totals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/diary/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Entry
+         * @description Log a portion of a food. The food's nutrients are copied into the entry.
+         *
+         *     A date more than one day after the current UTC date is
+         *     `date_out_of_range`. An unknown food or serving is a `validation_error`
+         *     on `food_id` or `portion.serving_id`; an amount in the wrong unit is one on
+         *     `portion.unit`.
+         */
+        post: operations["create_entry_diary_entries_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/diary/entries/{entry_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Entry */
+        delete: operations["delete_entry_diary_entries__entry_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Entry
+         * @description Change date, meal, portion or food.
+         *
+         *     A new portion is calculated from the entry's own snapshot. A new
+         *     `food_id` takes a new snapshot and requires `portion`.
+         */
+        patch: operations["update_entry_diary_entries__entry_id__patch"];
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -159,6 +248,24 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AmountPortionIn
+         * @description An amount in the food's basis unit. g and ml are not converted.
+         */
+        AmountPortionIn: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "amount";
+            /** Amount */
+            amount: number | string;
+            /**
+             * Unit
+             * @enum {string}
+             */
+            unit: "g" | "ml";
+        };
         /** AppInfoResponse */
         AppInfoResponse: {
             /** Min App Version */
@@ -183,10 +290,105 @@ export interface components {
             /** Url */
             url: string;
         };
+        /** DayTotalsOut */
+        DayTotalsOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Meals */
+            meals: components["schemas"]["MealTotals"][];
+            day: components["schemas"]["Totals"];
+        };
         /** DeleteAccountRequest */
         DeleteAccountRequest: {
             /** Password */
             password: string;
+        };
+        /** DiaryDay */
+        DiaryDay: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Entries */
+            entries: components["schemas"]["EntryOut"][];
+            totals: components["schemas"]["DayTotalsOut"];
+        };
+        /** EntryCreate */
+        EntryCreate: {
+            /** Id */
+            id?: string | null;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Meal
+             * @enum {string}
+             */
+            meal: "breakfast" | "lunch" | "dinner" | "snack";
+            /**
+             * Food Id
+             * Format: uuid
+             */
+            food_id: string;
+            /** Portion */
+            portion: components["schemas"]["AmountPortionIn"] | components["schemas"]["ServingPortionIn"];
+        };
+        /** EntryOut */
+        EntryOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Meal
+             * @enum {string}
+             */
+            meal: "breakfast" | "lunch" | "dinner" | "snack";
+            /** Food Id */
+            food_id: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "bls" | "off" | "custom";
+            /**
+             * Basis Unit
+             * @enum {string}
+             */
+            basis_unit: "g" | "ml";
+            /** Amount */
+            amount: number;
+            serving: components["schemas"]["ServingOut"] | null;
+            per_100: components["schemas"]["Nutrients"];
+            nutrients: components["schemas"]["Nutrients"];
+        };
+        /**
+         * EntryUpdate
+         * @description Only the given fields change. A new food_id needs a portion.
+         */
+        EntryUpdate: {
+            /** Date */
+            date?: string | null;
+            /** Meal */
+            meal?: ("breakfast" | "lunch" | "dinner" | "snack") | null;
+            /** Food Id */
+            food_id?: string | null;
+            /** Portion */
+            portion?: (components["schemas"]["AmountPortionIn"] | components["schemas"]["ServingPortionIn"]) | null;
         };
         /** ErrorBody */
         ErrorBody: {
@@ -278,6 +480,84 @@ export interface components {
              */
             expires_at: string;
             user: components["schemas"]["UserOut"];
+        };
+        /** MealTotals */
+        MealTotals: {
+            /**
+             * Meal
+             * @enum {string}
+             */
+            meal: "breakfast" | "lunch" | "dinner" | "snack";
+            /** Entry Count */
+            entry_count: number;
+            totals: components["schemas"]["Totals"];
+        };
+        /** NutrientTotal */
+        NutrientTotal: {
+            /** Value */
+            value: number;
+            /** Incomplete */
+            incomplete: boolean;
+        };
+        /**
+         * Nutrients
+         * @description null means unknown, never 0.
+         */
+        Nutrients: {
+            /** Kcal */
+            kcal: number | null;
+            /** Protein */
+            protein: number | null;
+            /** Fat */
+            fat: number | null;
+            /** Carbohydrate */
+            carbohydrate: number | null;
+            /** Fibre */
+            fibre: number | null;
+            /** Sugar */
+            sugar: number | null;
+            /** Saturated Fat */
+            saturated_fat: number | null;
+            /** Salt */
+            salt: number | null;
+        };
+        /** ServingOut */
+        ServingOut: {
+            /** Label */
+            label: string;
+            /** Amount */
+            amount: number;
+            /** Count */
+            count: number;
+        };
+        /**
+         * ServingPortionIn
+         * @description A number of servings of the chosen food.
+         */
+        ServingPortionIn: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "serving";
+            /**
+             * Serving Id
+             * Format: uuid
+             */
+            serving_id: string;
+            /** Count */
+            count: number | string;
+        };
+        /** Totals */
+        Totals: {
+            kcal: components["schemas"]["NutrientTotal"];
+            protein: components["schemas"]["NutrientTotal"];
+            fat: components["schemas"]["NutrientTotal"];
+            carbohydrate: components["schemas"]["NutrientTotal"];
+            fibre: components["schemas"]["NutrientTotal"];
+            sugar: components["schemas"]["NutrientTotal"];
+            saturated_fat: components["schemas"]["NutrientTotal"];
+            salt: components["schemas"]["NutrientTotal"];
         };
         /** UserOut */
         UserOut: {
@@ -525,6 +805,248 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DataSource"][];
+                };
+            };
+        };
+    };
+    get_day_diary_get: {
+        parameters: {
+            query: {
+                /** @description Local calendar date, YYYY-MM-DD */
+                date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiaryDay"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_totals_diary_totals_get: {
+        parameters: {
+            query: {
+                /** @description Local calendar date, YYYY-MM-DD */
+                date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DayTotalsOut"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_entry_diary_entries_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntryCreate"];
+            };
+        };
+        responses: {
+            /** @description An entry with this ID already exists (repeated request) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntryOut"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntryOut"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The ID belongs to another entry */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_entry_diary_entries__entry_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such entry for this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_entry_diary_entries__entry_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntryUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntryOut"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No such entry for this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

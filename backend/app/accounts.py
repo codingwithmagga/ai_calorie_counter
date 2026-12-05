@@ -10,7 +10,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
-from app import security
+from app import diary, security
 from app.errors import invalid_credentials, rate_limited
 from app.models import LoginFailure, User, UserSession
 
@@ -79,10 +79,13 @@ def reset_password(db: Session, login_name: str, password: str) -> None:
 
 
 def delete_user(db: Session, user: User) -> None:
-    """Delete the user. The database removes the sessions (ON DELETE CASCADE).
+    """Delete the user with the diary. Sessions go by ON DELETE CASCADE.
 
-    Later issues that add user-owned data extend this and its test.
+    Diary entries would cascade too; they are deleted explicitly so that the
+    rule does not depend on the schema alone. Later issues that add user-owned
+    data extend this and its test.
     """
+    diary.delete_all_entries(db, user.id)
     db.execute(delete(LoginFailure).where(LoginFailure.login_name == user.login_name))
     db.execute(delete(User).where(User.id == user.id))
     db.commit()
