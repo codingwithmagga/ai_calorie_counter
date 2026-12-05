@@ -15,10 +15,11 @@
   identity from validated authentication, never from a client-supplied user ID.
   Custom foods and recipes are shared with signed-in users; diary, profile and
   goals are private. The client is not an authorization boundary.
-  Authentication and user data are not implemented yet.
+  Authentication and the private diary are implemented; profile, goals,
+  custom foods and recipes are not yet.
 - Preserve immutable nutrition snapshots on diary entries when food data
   changes; do not calculate historical totals from mutable current food data.
-  The diary and snapshots are not implemented yet.
+  Diary entries store such a snapshot (`app/diary.py`).
 - Treat OpenAPI as the API contract. For API changes, update and test the
   backend and affected mobile behavior, regenerate and commit both
   `backend/openapi.json` and `mobile/src/api/schema.d.ts`, and run the

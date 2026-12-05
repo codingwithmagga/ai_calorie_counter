@@ -13,7 +13,9 @@ Expo Router app                    API client + Zod validation
   app/scan.tsx (expo-camera spike)         |
                                            v
                                    FastAPI (/health, /app-info, /auth/*,
-                                            /foods/search, /data-sources)
+                                            /foods/search, /data-sources,
+                                            /diary, /diary/totals,
+                                            /diary/entries)
 
 OpenAPI: FastAPI -> backend/openapi.json -> mobile/src/api/schema.d.ts
 Local migrations: Alembic + DATABASE_URL -> PostgreSQL (Compose)
@@ -36,6 +38,14 @@ Local migrations: Alembic + DATABASE_URL -> PostgreSQL (Compose)
   `/account` (#9). `GET /foods/search` (signed in) searches the `foods` table
   locally (`app/foods.py`, PostgreSQL `pg_trgm`; no external calls), with
   umlauts folded (`app/search_text.py`), typo tolerance and offset pagination.
+  The private diary (#13, `app/diary.py`, `app/routes_diary.py`):
+  `GET /diary` and `GET /diary/totals` for one calendar date, and
+  `POST`/`PATCH`/`DELETE /diary/entries`. Each entry copies the food's name,
+  source, basis unit and nutrients (the snapshot); amounts and totals are
+  calculated from that copy, unrounded, with an `incomplete` flag per
+  nutrient. Every query is scoped to the signed-in user; another user's entry
+  answers `not_found`. Account deletion removes the user's entries. No mobile
+  screen uses the diary yet (#14).
   `python -m app.import_bls` imports BLS 4.0 (`app/bls_import.py`, see
   [deployment](./deployment.md#food-data-bls)). API documentation is
   served in development only; with `APP_ENV=production` unsafe settings stop the
@@ -47,7 +57,9 @@ Local migrations: Alembic + DATABASE_URL -> PostgreSQL (Compose)
   use, so importing the app needs no database. Tables: `users`, `sessions`,
   `login_failures`, `foods` (source `bls`/`off`/`custom`, unique per source and
   external ID, nutrients per 100 g or 100 ml, NULL when unknown, provenance as
-  JSON) and `food_servings`. The health endpoint does not connect to or check
+  JSON), `food_servings` and `diary_entries` (owner, date, meal, nullable
+  food reference with `ON DELETE SET NULL`, nutrient snapshot, amount and
+  optional serving). The health endpoint does not connect to or check
   the database.
 - **Contract and checks:** `app.export_openapi` exports the FastAPI schema;
   `openapi-typescript` generates mobile types from the snapshot. Backend tests
@@ -60,7 +72,8 @@ The mobile app and any API caller are outside the backend trust boundary.
 The health, app-info and data-sources endpoints are public and return only a
 fixed status, the configured version information and fixed attribution texts.
 Food search requires a valid session. Food data is shared by all signed-in
-users; there is no private user data besides the account itself yet.
+users. Diary entries are private: identity comes only from the session and
+every diary query and change is filtered by it.
 The generated types do not authenticate callers or validate network data.
 Local HTTP and the root `compose.yaml` credentials are for development only.
 `deploy/` contains a production configuration (HTTPS through Caddy, separate

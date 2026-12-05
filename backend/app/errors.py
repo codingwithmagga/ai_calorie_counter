@@ -35,12 +35,14 @@ class ApiError(Exception):
         message: str,
         *,
         headers: dict[str, str] | None = None,
+        fields: list[ErrorField] | None = None,
     ) -> None:
         super().__init__(code)
         self.status = status
         self.code = code
         self.message = message
         self.headers = headers or {}
+        self.fields = fields
 
 
 def invalid_credentials() -> ApiError:
@@ -53,6 +55,20 @@ def unauthenticated() -> ApiError:
         "unauthenticated",
         "Please sign in again.",
         headers={"WWW-Authenticate": "Bearer"},
+    )
+
+
+def not_found() -> ApiError:
+    return ApiError(404, "not_found", "Not found.")
+
+
+def invalid_field(field: str, code: str) -> ApiError:
+    """A request that is well-formed but refers to something unusable."""
+    return ApiError(
+        422,
+        "validation_error",
+        "The request is invalid.",
+        fields=[ErrorField(field=field, code=code)],
     )
 
 
@@ -75,8 +91,11 @@ def _body(code: str, message: str, fields: list[dict[str, str]] | None = None) -
 def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(ApiError)
     async def _api_error(_: Request, exc: ApiError) -> JSONResponse:
+        fields = None if exc.fields is None else [f.model_dump() for f in exc.fields]
         return JSONResponse(
-            _body(exc.code, exc.message), status_code=exc.status, headers=exc.headers
+            _body(exc.code, exc.message, fields),
+            status_code=exc.status,
+            headers=exc.headers,
         )
 
     @app.exception_handler(RequestValidationError)

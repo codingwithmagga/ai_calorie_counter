@@ -3,6 +3,7 @@ from pydantic import BaseModel
 
 from app.errors import install_error_handlers
 from app.routes_auth import router as auth_router
+from app.routes_diary import router as diary_router
 from app.routes_foods import router as foods_router
 from app.settings import Settings, load_settings
 
@@ -29,6 +30,7 @@ def create_app(settings: Settings) -> FastAPI:
     install_error_handlers(app)
     app.include_router(auth_router)
     app.include_router(foods_router)
+    app.include_router(diary_router)
 
     @app.get("/health", response_model=HealthResponse)
     def health() -> HealthResponse:

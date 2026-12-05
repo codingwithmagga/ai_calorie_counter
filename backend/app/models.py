@@ -1,13 +1,14 @@
 """Database models. Import this module before generating a migration."""
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import (
     BigInteger,
     CheckConstraint,
+    Date,
     DateTime,
     ForeignKey,
     Index,
@@ -150,3 +151,73 @@ class FoodServing(Base):
     amount: Mapped[Decimal] = mapped_column(Numeric)
 
     food: Mapped[Food] = relationship(back_populates="servings")
+
+
+MEALS = ("breakfast", "lunch", "dinner", "snack")
+
+
+class DiaryEntry(Base):
+    """One logged portion, private to its owner.
+
+    The entry keeps its own copy of the food's name, source, basis unit and
+    nutrients per 100 of the basis unit (the snapshot), so totals never depend
+    on the current food data. The food reference only says where the snapshot
+    came from; it becomes NULL when the food is removed.
+    """
+
+    __tablename__ = "diary_entries"
+    __table_args__ = (
+        Index("ix_diary_entries_user_date", "user_id", "entry_date"),
+        CheckConstraint(
+            "meal IN ('breakfast', 'lunch', 'dinner', 'snack')",
+            name="ck_diary_entries_meal",
+        ),
+        CheckConstraint(
+            "source IN ('bls', 'off', 'custom')", name="ck_diary_entries_source"
+        ),
+        CheckConstraint(
+            "basis_unit IN ('g', 'ml')", name="ck_diary_entries_basis_unit"
+        ),
+        CheckConstraint("amount > 0", name="ck_diary_entries_amount_positive"),
+        # A serving is stored completely or not at all.
+        CheckConstraint(
+            "(serving_label IS NULL) = (serving_amount IS NULL)"
+            " AND (serving_label IS NULL) = (serving_count IS NULL)",
+            name="ck_diary_entries_serving_complete",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE")
+    )
+    # The client's local calendar date, stored as given (docs/decisions.md).
+    entry_date: Mapped[date] = mapped_column(Date)
+    meal: Mapped[str] = mapped_column(String(16))
+    food_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("foods.id", ondelete="SET NULL"), index=True
+    )
+    # Snapshot of the food at the time it was chosen.
+    name: Mapped[str] = mapped_column(String(255))
+    source: Mapped[str] = mapped_column(String(16))
+    basis_unit: Mapped[str] = mapped_column(String(2))
+    kcal: Mapped[Decimal | None] = mapped_column(Numeric)
+    protein: Mapped[Decimal | None] = mapped_column(Numeric)
+    fat: Mapped[Decimal | None] = mapped_column(Numeric)
+    carbohydrate: Mapped[Decimal | None] = mapped_column(Numeric)
+    fibre: Mapped[Decimal | None] = mapped_column(Numeric)
+    sugar: Mapped[Decimal | None] = mapped_column(Numeric)
+    saturated_fat: Mapped[Decimal | None] = mapped_column(Numeric)
+    salt: Mapped[Decimal | None] = mapped_column(Numeric)
+    # The eaten amount in the basis unit. For a serving it is
+    # serving_amount * serving_count.
+    amount: Mapped[Decimal] = mapped_column(Numeric)
+    serving_label: Mapped[str | None] = mapped_column(String(100))
+    serving_amount: Mapped[Decimal | None] = mapped_column(Numeric)
+    serving_count: Mapped[Decimal | None] = mapped_column(Numeric)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )

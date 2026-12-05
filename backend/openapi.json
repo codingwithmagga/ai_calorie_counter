@@ -302,6 +302,343 @@
         }
       }
     },
+    "/diary": {
+      "get": {
+        "tags": [
+          "diary"
+        ],
+        "summary": "Get Day",
+        "description": "The signed-in user's entries and totals for one day.",
+        "operationId": "get_day_diary_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Local calendar date, YYYY-MM-DD",
+              "title": "Date"
+            },
+            "description": "Local calendar date, YYYY-MM-DD"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiaryDay"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/diary/totals": {
+      "get": {
+        "tags": [
+          "diary"
+        ],
+        "summary": "Get Totals",
+        "description": "Meal and day totals for one day. An empty day is complete with 0.",
+        "operationId": "get_totals_diary_totals_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "description": "Local calendar date, YYYY-MM-DD",
+              "title": "Date"
+            },
+            "description": "Local calendar date, YYYY-MM-DD"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayTotalsOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/diary/entries": {
+      "post": {
+        "tags": [
+          "diary"
+        ],
+        "summary": "Create Entry",
+        "description": "Log a portion of a food. The food's nutrients are copied into the entry.\n\nA date more than one day after the current UTC date is\n`date_out_of_range`. An unknown food or serving is a `validation_error`\non `food_id` or `portion.serving_id`; an amount in the wrong unit is one on\n`portion.unit`.",
+        "operationId": "create_entry_diary_entries_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntryCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntryOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "An entry with this ID already exists (repeated request)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntryOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The ID belongs to another entry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/diary/entries/{entry_id}": {
+      "patch": {
+        "tags": [
+          "diary"
+        ],
+        "summary": "Update Entry",
+        "description": "Change date, meal, portion or food.\n\nA new portion is calculated from the entry's own snapshot. A new\n`food_id` takes a new snapshot and requires `portion`.",
+        "operationId": "update_entry_diary_entries__entry_id__patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntryUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntryOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such entry for this user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "diary"
+        ],
+        "summary": "Delete Entry",
+        "operationId": "delete_entry_diary_entries__entry_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Entry Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such entry for this user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "summary": "Health",
@@ -342,6 +679,45 @@
   },
   "components": {
     "schemas": {
+      "AmountPortionIn": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "amount",
+            "title": "Kind"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Amount"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "g",
+              "ml"
+            ],
+            "title": "Unit"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "amount",
+          "unit"
+        ],
+        "title": "AmountPortionIn",
+        "description": "An amount in the food's basis unit. g and ml are not converted."
+      },
       "AppInfoResponse": {
         "properties": {
           "min_app_version": {
@@ -410,6 +786,32 @@
         ],
         "title": "DataSource"
       },
+      "DayTotalsOut": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "meals": {
+            "items": {
+              "$ref": "#/components/schemas/MealTotals"
+            },
+            "type": "array",
+            "title": "Meals"
+          },
+          "day": {
+            "$ref": "#/components/schemas/Totals"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "meals",
+          "day"
+        ],
+        "title": "DayTotalsOut"
+      },
       "DeleteAccountRequest": {
         "properties": {
           "password": {
@@ -423,6 +825,261 @@
           "password"
         ],
         "title": "DeleteAccountRequest"
+      },
+      "DiaryDay": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/EntryOut"
+            },
+            "type": "array",
+            "title": "Entries"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/DayTotalsOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "entries",
+          "totals"
+        ],
+        "title": "DiaryDay"
+      },
+      "EntryCreate": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "meal": {
+            "type": "string",
+            "enum": [
+              "breakfast",
+              "lunch",
+              "dinner",
+              "snack"
+            ],
+            "title": "Meal"
+          },
+          "food_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Food Id"
+          },
+          "portion": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/AmountPortionIn"
+              },
+              {
+                "$ref": "#/components/schemas/ServingPortionIn"
+              }
+            ],
+            "title": "Portion",
+            "discriminator": {
+              "propertyName": "kind",
+              "mapping": {
+                "amount": "#/components/schemas/AmountPortionIn",
+                "serving": "#/components/schemas/ServingPortionIn"
+              }
+            }
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "date",
+          "meal",
+          "food_id",
+          "portion"
+        ],
+        "title": "EntryCreate"
+      },
+      "EntryOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "meal": {
+            "type": "string",
+            "enum": [
+              "breakfast",
+              "lunch",
+              "dinner",
+              "snack"
+            ],
+            "title": "Meal"
+          },
+          "food_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Food Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "bls",
+              "off",
+              "custom"
+            ],
+            "title": "Source"
+          },
+          "basis_unit": {
+            "type": "string",
+            "enum": [
+              "g",
+              "ml"
+            ],
+            "title": "Basis Unit"
+          },
+          "amount": {
+            "type": "number",
+            "title": "Amount"
+          },
+          "serving": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ServingOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "per_100": {
+            "$ref": "#/components/schemas/Nutrients"
+          },
+          "nutrients": {
+            "$ref": "#/components/schemas/Nutrients"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "date",
+          "meal",
+          "food_id",
+          "name",
+          "source",
+          "basis_unit",
+          "amount",
+          "serving",
+          "per_100",
+          "nutrients"
+        ],
+        "title": "EntryOut"
+      },
+      "EntryUpdate": {
+        "properties": {
+          "date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          },
+          "meal": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "breakfast",
+                  "lunch",
+                  "dinner",
+                  "snack"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meal"
+          },
+          "food_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Food Id"
+          },
+          "portion": {
+            "anyOf": [
+              {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/AmountPortionIn"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ServingPortionIn"
+                  }
+                ],
+                "discriminator": {
+                  "propertyName": "kind",
+                  "mapping": {
+                    "amount": "#/components/schemas/AmountPortionIn",
+                    "serving": "#/components/schemas/ServingPortionIn"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Portion"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "EntryUpdate",
+        "description": "Only the given fields change. A new food_id needs a portion."
       },
       "ErrorBody": {
         "properties": {
@@ -716,6 +1373,256 @@
           "user"
         ],
         "title": "LoginResponse"
+      },
+      "MealTotals": {
+        "properties": {
+          "meal": {
+            "type": "string",
+            "enum": [
+              "breakfast",
+              "lunch",
+              "dinner",
+              "snack"
+            ],
+            "title": "Meal"
+          },
+          "entry_count": {
+            "type": "integer",
+            "title": "Entry Count"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/Totals"
+          }
+        },
+        "type": "object",
+        "required": [
+          "meal",
+          "entry_count",
+          "totals"
+        ],
+        "title": "MealTotals"
+      },
+      "NutrientTotal": {
+        "properties": {
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "incomplete": {
+            "type": "boolean",
+            "title": "Incomplete"
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "incomplete"
+        ],
+        "title": "NutrientTotal"
+      },
+      "Nutrients": {
+        "properties": {
+          "kcal": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kcal"
+          },
+          "protein": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protein"
+          },
+          "fat": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fat"
+          },
+          "carbohydrate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carbohydrate"
+          },
+          "fibre": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fibre"
+          },
+          "sugar": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sugar"
+          },
+          "saturated_fat": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saturated Fat"
+          },
+          "salt": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Salt"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kcal",
+          "protein",
+          "fat",
+          "carbohydrate",
+          "fibre",
+          "sugar",
+          "saturated_fat",
+          "salt"
+        ],
+        "title": "Nutrients",
+        "description": "null means unknown, never 0."
+      },
+      "ServingOut": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "amount": {
+            "type": "number",
+            "title": "Amount"
+          },
+          "count": {
+            "type": "number",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "amount",
+          "count"
+        ],
+        "title": "ServingOut"
+      },
+      "ServingPortionIn": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "serving",
+            "title": "Kind"
+          },
+          "serving_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Serving Id"
+          },
+          "count": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Count"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "serving_id",
+          "count"
+        ],
+        "title": "ServingPortionIn",
+        "description": "A number of servings of the chosen food."
+      },
+      "Totals": {
+        "properties": {
+          "kcal": {
+            "$ref": "#/components/schemas/NutrientTotal"
+          },
+          "protein": {
+            "$ref": "#/components/schemas/NutrientTotal"
+          },
+          "fat": {
+            "$ref": "#/components/schemas/NutrientTotal"
+          },
+          "carbohydrate": {
+            "$ref": "#/components/schemas/NutrientTotal"
+          },
+          "fibre": {
+            "$ref": "#/components/schemas/NutrientTotal"
+          },
+          "sugar": {
+            "$ref": "#/components/schemas/NutrientTotal"
+          },
+          "saturated_fat": {
+            "$ref": "#/components/schemas/NutrientTotal"
+          },
+          "salt": {
+            "$ref": "#/components/schemas/NutrientTotal"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kcal",
+          "protein",
+          "fat",
+          "carbohydrate",
+          "fibre",
+          "sugar",
+          "saturated_fat",
+          "salt"
+        ],
+        "title": "Totals"
       },
       "UserOut": {
         "properties": {

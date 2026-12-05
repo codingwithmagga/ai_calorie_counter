@@ -6,7 +6,7 @@ Follow the [README](../README.md) to start the services and run checks. The Comp
 
 Backend dependencies are declared in `backend/pyproject.toml` and locked in `backend/uv.lock`; install with `uv sync` and run tools with `uv run`. Change a dependency with `uv add` or `uv remove` (or edit `pyproject.toml` and run `uv lock`) and commit the lockfile; CI uses `uv sync --locked` and fails when the lockfile is out of date. Type checking is `uv run mypy` (strict, for `app`, `tests` and `migrations/env.py`).
 
-Run migrations from `backend` with `DATABASE_URL` set. Define future SQLAlchemy models using `app.database.Base`, import those models in `migrations/env.py` before autogenerating a revision, then review the generated migration before applying it. Application tables so far: `users`, `sessions`, `login_failures`, `foods`, `food_servings`. The `foods` migration creates the `pg_trgm` extension (a trusted extension, so the database owner may create it).
+Run migrations from `backend` with `DATABASE_URL` set. Define future SQLAlchemy models using `app.database.Base`, import those models in `migrations/env.py` before autogenerating a revision, then review the generated migration before applying it. Application tables so far: `users`, `sessions`, `login_failures`, `foods`, `food_servings`, `diary_entries`. The `foods` migration creates the `pg_trgm` extension (a trusted extension, so the database owner may create it).
 
 ## Backend tests
 

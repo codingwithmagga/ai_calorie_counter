@@ -11,12 +11,12 @@ applyTo: "backend/**"
 - For future private resources, derive identity from validated authentication
   and enforce ownership in server-side queries and mutations. Custom foods and
   recipes are shared with signed-in users. Test access by another user and
-  account deletion; neither auth nor user-owned data exists yet.
-- When diary entries are implemented, persist immutable calorie and nutrient
-  snapshots and test that later food edits do not rewrite history.
+  account deletion (see `tests/test_diary.py` for the pattern).
+- Diary entries persist immutable calorie and nutrient snapshots; keep the
+  tests that show later food edits and removals do not rewrite history.
 - Follow [development notes](../../docs/development.md) for `DATABASE_URL`,
   `TEST_DATABASE_URL`, model registration, migration review and OpenAPI
-  generation. There are no application models or migrations yet. Product rules
+  generation. Product rules
   (nutrition, dates, errors, sessions) are in [decisions](../../docs/decisions.md).
 - Dependencies live in `backend/pyproject.toml` and `uv.lock`; commit lockfile
   changes. Database tests must fail, not skip, without `TEST_DATABASE_URL`.
