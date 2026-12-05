@@ -283,8 +283,7 @@ date as given.
 
 ## Diary API
 
-**Proposed (2026-12-05), implemented in #13.** Chosen while building the
-backend; the owner has not confirmed it.
+**Decided (2026-12-05)**, implemented in #13 and deployed on 2026-12-05.
 
 - Meals are `breakfast`, `lunch`, `dinner` and `snack`, always listed in that
   order.
